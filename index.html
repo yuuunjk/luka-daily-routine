@@ -4,6 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>LUKA DAILY ROUTINE</title>
+<!-- v3.6.0 (구 v105) — 🔐 부모 잠금: 비상 비번 · ⚙️ 설정에서 4자리 비번 / 3×3 패턴 등록
+     · ① **비상 비번** — 부모 확인·배틀·설정 잠금 어디서나 4자리 `1004` 로 열린다.
+       시트 비번을 아직 못 받았거나 잊었을 때의 마지막 문. 화면 어디에도 `1004` 를 쓰지 않는다.
+     · ② **⚙️ 설정 → 💾 데이터·앱 → 🔐 부모 잠금** — 부모가 앱에서 직접 정하는 잠금.
+       `🔢 4자리 비번` / `〰️ 3×3 패턴` / `둘 다` 중에 고르고, 비번은 입력칸에서, 패턴은 3×3 점을
+       **4개 이상 두 번** 그려 등록한다. 지우기도 각각 따로. (구글 시트 비번은 그대로 함께 인정)
+     · ③ 잠금 창 — 패턴을 등록하면 〰️ 패턴 / 🔢 비밀번호 탭이 생기고, 등록한 패턴과 비번 모두 통과한다.
+       배틀 잠금(⚔️)은 v39 그대로 🔒 + 4자리 키패드만 — 비상 비번은 여기서도 열린다.
+     (사용자 요청 2026-12-02 "루틴 앱 비상비번 1004 · 비번/패턴 설정 추가") -->
 <!-- v3.5.0 (구 v104) — 🌤️ 시간대별 날씨 가독성 · ☁️ 자동 백업은 '루틴·공부를 마칠 때만'
      (사용자 확정 2026-11-30 "지금 배포해" · 라이브 배포본 — 2026-11-30)
      · ① 시간대별 날씨 — 9·14·16·18시 칸을 현재 날씨 **오른쪽 좁은 칸**에서 빼내 카드 폭 전체를 쓰는 자기 줄로 옮겼다.
@@ -2752,6 +2761,52 @@
   .pad button.pad-clear:active{background:#dfeafb;}
   .pinmodal .ghostbtn{margin-top:2px;}
 
+  /* ===== 🔐 v3.6.0 — 부모 잠금 3×3 패턴 =====
+     잠금 창(.pinmodal) 안에서 '🔢 비밀번호' ↔ '〰️ 패턴' 을 탭으로 오간다.
+     패턴을 등록하지 않았으면 탭이 숨고 지금처럼 4자리 키패드만 보인다. */
+  .pintabs{display:inline-flex;gap:4px;background:#f6f0df;border:1.5px solid #e9dfc6;border-radius:999px;
+    padding:3px;margin:2px 0 10px;}
+  .pintabs[hidden]{display:none;}
+  .pintab{border:none;background:transparent;font-family:inherit;font-size:12.5px;font-weight:900;color:#8a7a66;
+    border-radius:999px;padding:6px 13px;cursor:pointer;white-space:nowrap;}
+  .pintab.on{background:#fff;color:#54452f;box-shadow:0 1px 4px rgba(120,90,20,.16);}
+  .patwrap[hidden]{display:none;}
+  .patbox{position:relative;width:226px;height:226px;margin:2px auto 4px;padding:20px;
+    background:#fffdf7;border:2.5px solid #e9dfc6;border-radius:20px;
+    touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;}
+  .patsvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+  .patgrid{position:relative;z-index:2;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+    width:100%;height:100%;place-items:center;}
+  .patdot{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;}
+  .patdot span{width:18px;height:18px;border-radius:50%;background:#f1ecdd;box-shadow:inset 0 0 0 2.5px #e0d6bb;
+    transition:background .12s,transform .12s;}
+  .patdot.on span{width:24px;height:24px;background:#f2c53d;
+    box-shadow:inset 0 0 0 2.5px #e0b52e, 0 0 0 6px rgba(242,197,61,.22);}
+  .patbox.bad{animation:pinShake .32s;}
+  .patbox.bad .patdot.on span{background:#ff9a9a;box-shadow:inset 0 0 0 2.5px #f08383;}
+  .patbox.ok .patdot.on span{background:#7ed07a;box-shadow:inset 0 0 0 2.5px #4fae4b;}
+  /* 패턴 모드에서는 숫자 칸·키패드를 감춘다 */
+  .pinoverlay.patmode .pin-field, .pinoverlay.patmode .pad{display:none;}
+  /* ⚙️ 설정 — 잠금 방식 고르기 · 비번/패턴 등록 */
+  .lseg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:6px;}
+  .lseg button{font-family:inherit;font-size:12px;font-weight:900;color:#7a8570;background:#f2f5ec;
+    border:2px solid #e2e7d8;border-radius:10px;padding:8px 2px;cursor:pointer;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;}
+  .lseg button.on{background:#fff3c9;border-color:#e8c46a;color:#7a5b00;box-shadow:0 2px 0 rgba(120,90,20,.12);}
+  .lseg button:active{transform:translateY(1px);}
+  .lrow{display:flex;gap:6px;align-items:stretch;margin-bottom:6px;}
+  .lrow .ptext{flex:1 1 auto;min-width:0;letter-spacing:.2em;}
+  .lrow .pbtn{flex:0 0 auto;}
+  .lokstat{font-size:11.5px;font-weight:800;color:#6b5a3e;background:#fffdf0;border:1.5px dashed #e6dcc0;
+    border-radius:9px;padding:6px 9px;margin-bottom:7px;line-height:1.4;}
+  .lokstat b{color:#b26a00;}
+  /* 패턴 등록 창 — 설정 패널(z55) 위에 뜨다 */
+  #patSetupOverlay{z-index:58;}
+  .patmodal{width:min(94vw,360px);max-width:360px;padding:18px 20px 12px;}
+  .patmodal h3{font-size:21px;margin:2px 0 0;}
+  .patmodal .pat-step{font-size:12.5px;font-weight:800;color:var(--ink2);margin:6px 0 10px;}
+  .patmodal .pin-err{margin-top:8px;}
+
   /* ===== Tab badge ===== */
   .tab{position:relative;}
   .tab .tbadge{
@@ -3939,6 +3994,10 @@
     .pin-err{margin-top:5px;min-height:15px;}
     .pad{gap:7px;margin:8px 0 2px;max-width:270px;}
     .pad button{height:46px;font-size:22px;}
+    .patbox{width:196px;height:196px;padding:16px;margin-bottom:2px;}
+    .patdot span{width:16px;height:16px;}
+    .patdot.on span{width:21px;height:21px;}
+    .pintabs{margin:0 0 7px;}
   }
   /* ===================================================================
      숨은 포켓몬볼 버튼 (시계 옆) → 부모 비밀번호 잠금 3:3 포켓몬 배틀
@@ -5199,6 +5258,17 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
     <div class="pin-ic" aria-hidden="true">🔒</div>
     <h3 id="pinTitle">부모 확인</h3>
     <p class="pin-sub" id="pinSub">부모님만 열 수 있어요<br>비밀번호 4자리를 눌러 주세요</p>
+    <!-- 🔐 v3.6.0 — 〰️ 패턴을 등록한 경우에만 두 탭이 보인다(배틀 잠금은 예전처럼 4자리만) -->
+    <div class="pintabs" id="pinModeTabs" role="tablist" aria-label="잠금 방식" hidden>
+      <button class="pintab on" type="button" role="tab" data-pmode="pin" aria-selected="true">🔢 비밀번호</button>
+      <button class="pintab" type="button" role="tab" data-pmode="pattern" aria-selected="false" tabindex="-1">〰️ 패턴</button>
+    </div>
+    <div class="patwrap" id="pinPatWrap" hidden>
+      <div class="patbox" id="pinPatBox">
+        <svg class="patsvg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline id="pinPatLine" points="" fill="none" stroke="#f2c53d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.85" vector-effect="non-scaling-stroke"/></svg>
+        <div class="patgrid"><div class="patdot"><span></span></div><div class="patdot"><span></span></div><div class="patdot"><span></span></div><div class="patdot"><span></span></div><div class="patdot"><span></span></div><div class="patdot"><span></span></div><div class="patdot"><span></span></div><div class="patdot"><span></span></div><div class="patdot"><span></span></div></div>
+      </div>
+    </div>
     <div class="pin-field" id="pinField">
       <div class="pin-dots" id="pinDots" aria-hidden="true">
         <span></span><span></span><span></span><span></span>
@@ -5224,6 +5294,20 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
       <button type="button" data-k="del" class="pad-del" aria-label="한 자리 지우기">⌫</button>
     </div>
     <button class="ghostbtn" id="pinCancel">취소</button>
+  </div>
+</div>
+
+<!-- 🔐 v3.6.0 — 패턴 등록: 3×3 점을 4개 이상 **두 번** 그려 확인한 뒤 저장한다 (⚙️ 설정에서만 연다) -->
+<div class="overlay" id="patSetupOverlay" data-keep-panel="1">
+  <div class="modal patmodal" role="dialog" aria-modal="true" aria-labelledby="patSetupTitle">
+    <h3 id="patSetupTitle">〰️ 패턴 등록</h3>
+    <p class="pat-step" id="patSetupStep">3×3 점을 4개 이상 이어 그려 주세요</p>
+    <div class="patbox" id="patSetupBox">
+      <svg class="patsvg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline id="patSetupLine" points="" fill="none" stroke="#f2c53d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.85" vector-effect="non-scaling-stroke"/></svg>
+      <div class="patgrid"><div class="patdot"><span></span></div><div class="patdot"><span></span></div><div class="patdot"><span></span></div><div class="patdot"><span></span></div><div class="patdot"><span></span></div><div class="patdot"><span></span></div><div class="patdot"><span></span></div><div class="patdot"><span></span></div><div class="patdot"><span></span></div></div>
+    </div>
+    <p class="pin-err" id="patSetupErr" role="status" aria-live="polite"></p>
+    <button class="ghostbtn" id="patSetupCancel" type="button">취소</button>
   </div>
 </div>
 
@@ -5426,9 +5510,34 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
         <button class="pbtn wide" id="calClear" type="button">해제</button>
       </div>
       <span class="phint" id="calState">아직 연결하지 않았어요 — 루카 구글 캘린더 웹앱 주소를 붙여넣고 [저장]을 눌러 주세요. 이 주소는 이 기기에만 저장되고, 주소를 공유해도 다른 기기에는 일정이 보이지 않아요.</span>
-      <div class="psec">부모 비밀번호</div>
-      <span class="phint">🔑 비밀번호는 구글 시트의 '비밀번호' 칸에서 바꿔요.</span>
-      <div class="psec">📱 앱 버전 <span class="pbadge" id="appVerBadge">v3.5.0</span></div>
+      <!-- 🔐 v3.6.0 — 부모가 앱에서 직접 정하는 잠금 (4자리 비번 / 3×3 패턴).
+           구글 시트의 '비밀번호' 칸 비번은 그대로 함께 인정하고, 비상 비번은 따로 있다. -->
+      <div class="psec">🔐 부모 잠금 · 비밀번호 / 패턴</div>
+      <div class="lokstat" id="lockStat">지금은 <b>시트 비번</b>으로 열려요</div>
+      <div class="lseg" id="lockTypeSeg" role="group" aria-label="잠금 방식">
+        <button type="button" data-lt="pin" class="on" aria-pressed="true">🔢 4자리 비번</button>
+        <button type="button" data-lt="pattern" aria-pressed="false">〰️ 3×3 패턴</button>
+        <button type="button" data-lt="both" aria-pressed="false">둘 다</button>
+      </div>
+      <span class="phint">잠금 창이 처음에 보여 줄 방식이에요. 등록한 비번과 패턴은 둘 다 쓸 수 있어요.</span>
+
+      <div class="psec">🔢 4자리 비밀번호 <span class="pbadge" id="lockPinBadge">미등록</span></div>
+      <div class="lrow">
+        <input class="ptext" id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off"
+               placeholder="숫자 4자리" aria-label="새 4자리 비밀번호">
+        <button class="pbtn" id="lockPinSave" type="button">저장</button>
+        <button class="pbtn" id="lockPinClear" type="button">지우기</button>
+      </div>
+      <span class="phint" id="lockPinHint">저장하면 이 기기에만 남고 잠금 창에서 바로 쓸 수 있어요.</span>
+
+      <div class="psec">〰️ 3×3 패턴 <span class="pbadge" id="lockPatBadge">미등록</span></div>
+      <div class="pgrid">
+        <button class="pbtn" id="lockPatSet" type="button">〰️ 패턴 그리기</button>
+        <button class="pbtn" id="lockPatClear" type="button">패턴 지우기</button>
+      </div>
+      <span class="phint" id="lockPatHint">3×3 점을 4개 이상 이어서 두 번 그리면 저장돼요.</span>
+      <span class="phint">🔑 구글 시트의 '비밀번호' 칸 비번도 그대로 함께 쓸 수 있어요.</span>
+      <div class="psec">📱 앱 버전 <span class="pbadge" id="appVerBadge">v3.6.0</span></div>
       <span class="phint">1.x 초기 루틴 → 2.x 웹앱·파트너·도감 확장 → 3.4 시간표·독립 타이머·자는 몬스터볼·날씨·자동 백업</span>
       <div class="psec">위험</div>
       <div class="pgrid"><button class="pbtn warn wide" id="resetAll">🗑 전체 초기화</button></div>
@@ -6391,6 +6500,19 @@ function migrate(s){
   if(s.parentPin != null && !/^\d{4}$/.test(String(s.parentPin))) s.parentPin = null;
   /* 배틀 전용 비밀번호 (시트 '배틀비번' 열) — 없으면 null 로 두고 부모 비밀번호를 따른다 */
   if(s.battlePin != null && !/^\d{4}$/.test(String(s.battlePin))) s.battlePin = null;
+  /* 🔐 v3.6.0 — 부모가 ⚙️ 설정에서 직접 등록한 잠금.
+     · lockType 'pin' | 'pattern' | 'both' — 잠금 창이 처음에 보여 줄 방식
+     · lockPin 4자리 숫자 / lockPattern 3×3 점 번호('0'~'8') 4~9개를 이어 붙인 문자열
+     둘 다 없으면 예전처럼 시트 비밀번호만 쓴다(비상 비번은 따로). */
+  if(['pin','pattern','both'].indexOf(s.lockType) < 0) s.lockType = 'pin';
+  if(s.lockPin != null && !/^\d{4}$/.test(String(s.lockPin))) s.lockPin = null;
+  if(s.lockPin == null) s.lockPin = null;
+  if(s.lockPattern != null){
+    const pt = String(s.lockPattern);
+    const uniq = pt.split('').every((c, i, a)=> /^[0-8]$/.test(c) && a.indexOf(c) === i);
+    s.lockPattern = (/^[0-8]{4,9}$/.test(pt) && uniq) ? pt : null;
+  }
+  if(s.lockPattern == null) s.lockPattern = null;
   if(!MODE_DEFS[s.mode]) s.mode = 'school';   // 오늘 모드 (등교 / 방과후 / 공휴일 / 방학)
   /* v99 — '오늘 모드'를 직접 고른 날짜 (그날 하루만 유지 · 날짜가 바뀌면 요일 기본값) */
   if(typeof s.modeDay !== 'string') s.modeDay = '';
@@ -12394,6 +12516,29 @@ function currentBattlePin(){
   if(state && typeof state.battlePin === 'string' && /^\d{4}$/.test(state.battlePin)) return state.battlePin;
   return currentPin();
 }
+/* 🔐 v3.6.0 — 앱에서 직접 등록한 4자리 비번 / 3×3 패턴과 비상 비번.
+   · 등록한 값은 시트 비번(부모·배틀)과 **함께** 인정한다 — 어느 쪽으로도 잠금이 열린다.
+   · 비상 비번은 부모 확인·배틀·설정 잠금 어디서나 통한다. 화면에는 절대 쓰지 않는다. */
+const EMERGENCY_PIN = '1004';
+function localLockPin(){
+  return (state && typeof state.lockPin === 'string' && /^\d{4}$/.test(state.lockPin)) ? state.lockPin : null;
+}
+function localLockPattern(){
+  return (state && typeof state.lockPattern === 'string' && /^[0-8]{4,9}$/.test(state.lockPattern)) ? state.lockPattern : null;
+}
+function pinAccepts(v, target){
+  const s = String(v == null ? '' : v).replace(/\D/g, '');
+  if(!s) return false;
+  if(s === EMERGENCY_PIN) return true;                       // ⛑️ 비상 비번
+  const lp = localLockPin();
+  if(lp && s === lp) return true;                            // ⚙️ 설정에서 정한 4자리 비번
+  const expected = (target === 'battle') ? currentBattlePin() : currentPin();
+  return !!expected && s === String(expected);               // 시트 비번
+}
+function patternAccepts(code){
+  const saved = localLockPattern();
+  return !!(saved && String(code) === saved);
+}
 let parentUnlocked = false;          // 창을 닫으면 즉시 다시 잠긴다
 let pinPending = null;               // 비밀번호를 누르면 실행할 동작 (휴식 켜기 등)
 let pinTarget = 'parent';            // 'parent' = 부모 비밀번호 / 'battle' = 배틀비번
@@ -12421,10 +12566,45 @@ function clearPinState(){
   pinErr.textContent = '';
   pinByKeyboard = false;
   renderPinDots();
+  resetAllPatternPads();
 }
 function closePanel(){
   panel.classList.remove('show');
   parentUnlocked = false;            // 닫으면 잠금 상태로 되돌린다
+}
+/* 🔐 v3.6.0 — 잠금 창의 두 모드(🔢 비밀번호 / 〰️ 패턴).
+   패턴을 등록하기 전에는 탭이 숨고 예전처럼 4자리 키패드만 보인다. */
+let pinBaseSub = '부모님만 열 수 있어요';     // 첫 줄 (지난 모험·미리 하기 등에서 바뀐다)
+function pinModePreferred(){
+  if(pinTarget === 'battle') return 'pin';                        // ⚔️ 배틀 잠금은 v39 그대로
+  if(state && state.lockType === 'pattern' && localLockPattern()) return 'pattern';
+  return 'pin';
+}
+function setPinMode(mode){
+  const pat = !!(localLockPattern() && pinTarget !== 'battle');
+  if(mode === 'pattern' && !pat) mode = 'pin';
+  const patMode = mode === 'pattern';
+  pinOverlay.classList.toggle('patmode', patMode);
+  const tabs = document.getElementById('pinModeTabs');
+  if(tabs){
+    tabs.hidden = !pat;
+    tabs.querySelectorAll('[data-pmode]').forEach(b=>{
+      const on = b.dataset.pmode === mode;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+  }
+  const wrap = document.getElementById('pinPatWrap');
+  if(wrap) wrap.hidden = !patMode;
+  const subEl = document.getElementById('pinSub');
+  if(subEl){
+    const mini = pinTarget === 'battle';
+    subEl.hidden = mini;
+    subEl.innerHTML = mini ? ''
+      : `${pinBaseSub}<br>${patMode ? '패턴을 이어 그려 주세요' : '비밀번호 4자리를 눌러 주세요'}`;
+  }
+  if(pinErr) pinErr.textContent = '';
 }
 function openPinPrompt(target){
   pinTarget = target || 'parent';
@@ -12442,16 +12622,14 @@ function openPinPrompt(target){
   const icEl = pinOverlay.querySelector('.pin-ic');
   if(icEl) icEl.textContent = past ? '🕘' : ahead ? '⏩' : '🔒';
   if(titleEl) titleEl.textContent = mini ? '비밀번호 입력' : past ? '지난 모험 도전' : ahead ? '다음 모험 미리 하기' : '부모 확인';
-  if(subEl){
-    subEl.hidden = mini;
-    subEl.innerHTML = mini ? ''
-      : past ? '지난 모험을 다시 도전하자!<br>부모님 비밀번호 4자리를 눌러 주세요'
-      : ahead ? `${btJosa(aheadName, '을', '를')} 미리 열까?<br>부모님 비밀번호 4자리를 눌러 주세요`
-      : '부모님만 열 수 있어요<br>비밀번호 4자리를 눌러 주세요';
-  }
+  pinBaseSub = mini ? ''
+    : past ? '지난 모험을 다시 도전하자!'
+    : ahead ? `${btJosa(aheadName, '을', '를')} 미리 열까?`
+    : '부모님만 열 수 있어요';
   /* 화면 낭독기 이름표도 잠금 대상이 드러나지 않게 */
   if(pinInput) pinInput.setAttribute('aria-label', pinTarget === 'battle' ? '비밀번호 4자리' : '부모 비밀번호 4자리');
   pinOverlay.classList.add('show');
+  setPinMode(pinModePreferred());
   sheetFetch('pin');                 // 비밀번호가 시트에서 바뀌었을 수 있으니 살짝 다시 확인
 }
 /* 비밀번호를 누르고 나서 실행할 동작 — 휴식 켜기/끄기, 배틀 열기 등 */
@@ -12463,17 +12641,34 @@ function closePinPrompt(){
   pinPending = null;
   pinTarget = 'parent';
   pinOverlay.classList.remove('show');
+  pinOverlay.classList.remove('patmode');
   clearPinState();
+}
+/* 비번이나 패턴이 맞았을 때 — 기다리던 동작을 열거나 부모 설정을 연다 */
+function passPin(){
+  if(pinPending){
+    const fn = pinPending;
+    pinPending = null;
+    pinOverlay.classList.remove('show');
+    pinOverlay.classList.remove('patmode');
+    clearPinState();
+    if(document.activeElement === pinInput) pinInput.blur();
+    fn();
+    return;
+  }
+  unlockParent();
 }
 function unlockParent(){
   parentUnlocked = true;
   pinOverlay.classList.remove('show');
+  pinOverlay.classList.remove('patmode');
   clearPinState();
   if(document.activeElement === pinInput) pinInput.blur();
   renderPanelStatus();
   renderPanelMode();
   renderAffirmSettings();
   renderMissionSettings();
+  renderLockSettings();
   switchPanelTab(panelTab, { silent:true });
   const hd = document.querySelector('header.sky');        // 하늘 배너 바로 아래에 붙게
   if(hd){
@@ -12853,9 +13048,12 @@ function submitPin(){
     pinInput.focus({ preventScroll: true });
     return;
   }
+  /* 🔐 v3.6.0 — 비상 비번·설정 비번·시트 비번 중 하나라도 맞으면 통과 */
+  if(pinAccepts(v, pinTarget)){ passPin(); return; }
   const expected = pinExpectedValue();
-  if(!expected){
-    /* 아직 시트에서 비밀번호를 못 받은 상태 — 임의의 기본 비번으로 열리지 않게 막고 다시 불러온다 */
+  if(!expected && !localLockPin()){
+    /* 아직 시트에서도 못 받고 직접 등록한 비번도 없는 상태 — 임의의 기본 비번으로 열리지 않게 막고 다시 불러온다
+       (비상 비번은 위에서 이미 통과했다) */
     pinInput.value = '';
     renderPinDots();
     markPinBad();
@@ -12864,18 +13062,6 @@ function submitPin(){
     if(pinByKeyboard) pinInput.focus({ preventScroll: true });
     return;
   }
-  if(v === expected){
-    if(pinPending){
-      const fn = pinPending;
-      pinPending = null;
-      pinOverlay.classList.remove('show');
-      clearPinState();
-      if(document.activeElement === pinInput) pinInput.blur();
-      fn();
-      return;
-    }
-    unlockParent(); return;
-  }
   /* 틀린 비밀번호 — 살짝 흔들고 지웁니다 */
   pinInput.value = '';
   renderPinDots();
@@ -12883,6 +13069,78 @@ function submitPin(){
   pinErr.textContent = '비밀번호가 맞지 않아요';
   if(pinByKeyboard) pinInput.focus({ preventScroll: true });
 }
+/* 🔐 v3.6.0 — 3×3 패턴 입력판. 점 번호('0'~'8')를 이어 붙여 4개 이상이면 onDone(code) 로 넘긴다. */
+const patPads = [];
+function resetAllPatternPads(){ patPads.forEach(p=>{ try{ p.reset(); }catch(e){} }); }
+function bindPatternPad(box, line, onDone){
+  if(!box || !line) return;
+  const dots = Array.prototype.slice.call(box.querySelectorAll('.patdot'));
+  let seq = [], drawing = false;
+  function pointOf(idx){
+    const br = box.getBoundingClientRect(), dr = dots[idx].getBoundingClientRect();
+    if(!br.width || !br.height) return '0,0';
+    return (((dr.left + dr.width/2 - br.left) / br.width) * 100).toFixed(2) + ','
+         + (((dr.top + dr.height/2 - br.top) / br.height) * 100).toFixed(2);
+  }
+  function redraw(px, py){
+    dots.forEach((d, i)=> d.classList.toggle('on', seq.indexOf(i) !== -1));
+    const pts = seq.map(pointOf);
+    if(drawing && px != null && seq.length){
+      const br = box.getBoundingClientRect();
+      if(br.width && br.height){
+        pts.push((((px - br.left) / br.width) * 100).toFixed(2) + ',' + (((py - br.top) / br.height) * 100).toFixed(2));
+      }
+    }
+    line.setAttribute('points', pts.join(' '));
+  }
+  function hitDot(x, y){
+    for(let i = 0; i < dots.length; i++){
+      const r = dots[i].getBoundingClientRect();
+      const cx = r.left + r.width/2, cy = r.top + r.height/2;
+      const rad = Math.max(22, r.width * 0.60);
+      if((x - cx) * (x - cx) + (y - cy) * (y - cy) <= rad * rad) return i;
+    }
+    return -1;
+  }
+  function reset(){
+    seq = []; drawing = false;
+    dots.forEach(d=> d.classList.remove('on'));
+    line.setAttribute('points', '');
+  }
+  box.addEventListener('pointerdown', e=>{
+    e.preventDefault();
+    try{ box.setPointerCapture(e.pointerId); }catch(_){}
+    drawing = true; seq = [];
+    box.classList.remove('bad', 'ok');
+    const h = hitDot(e.clientX, e.clientY);
+    if(h !== -1) seq.push(h);
+    redraw(e.clientX, e.clientY);
+  });
+  box.addEventListener('pointermove', e=>{
+    if(!drawing) return;
+    const h = hitDot(e.clientX, e.clientY);
+    if(h !== -1 && seq.indexOf(h) === -1) seq.push(h);
+    redraw(e.clientX, e.clientY);
+  });
+  function finish(){
+    if(!drawing) return;
+    drawing = false;
+    const code = seq.join('');
+    redraw();
+    setTimeout(reset, 220);
+    if(code.length >= 4) onDone(code);
+  }
+  box.addEventListener('pointerup', finish);
+  box.addEventListener('pointercancel', finish);
+  patPads.push({ box, line, reset });
+}
+/* 잠금 창의 패턴 — 맞으면 비번과 같은 길로 통과, 틀리면 흔들고 지운다 */
+bindPatternPad(document.getElementById('pinPatBox'), document.getElementById('pinPatLine'), code=>{
+  if(patternAccepts(code)){ passPin(); return; }
+  const box = document.getElementById('pinPatBox');
+  box.classList.remove('bad'); void box.offsetWidth; box.classList.add('bad');
+  pinErr.textContent = '패턴이 맞지 않아요';
+});
 /* 잠금을 통과해야만 실행되는 부모 동작 */
 function parentOnly(fn){
   return function(ev){
@@ -12959,7 +13217,8 @@ document.addEventListener('click', e=>{
 });
 document.addEventListener('keydown', e=>{
   if(e.key !== 'Escape') return;
-  if(pinOverlay.classList.contains('show')) closePinPrompt();
+  if(document.getElementById('patSetupOverlay').classList.contains('show')) closePatSetup();
+  else if(pinOverlay.classList.contains('show')) closePinPrompt();
   else if(document.getElementById('partnerOverlay').classList.contains('show')) closePartnerPopup();
   else if(document.getElementById('pokeOverlay').classList.contains('show')) closePoke();
   else if(panel.classList.contains('show')) closePanel();
@@ -12993,6 +13252,12 @@ pinInput.addEventListener('input', ()=>{
 pinInput.addEventListener('keydown', e=>{
   if(e.key === 'Enter'){ e.preventDefault(); submitPin(); }
 });
+/* 🔐 v3.6.0 — 잠금 창의 탭: 🔢 비밀번호 ↔ 〰️ 패턴 */
+document.getElementById('pinModeTabs').addEventListener('click', e=>{
+  const b = e.target.closest('[data-pmode]'); if(!b) return;
+  setPinMode(b.dataset.pmode);
+  if(b.dataset.pmode === 'pin') pinInput.focus({ preventScroll: true });
+});
 renderPinDots();
 
 panel.querySelectorAll('[data-time]').forEach(b=>{
@@ -13012,6 +13277,127 @@ panel.querySelector('.ptabs').addEventListener('keydown', e=>{
   const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
   next.focus(); switchPanelTab(next.dataset.ptab);
 });
+
+/* ---------- 🔐 v3.6.0 — 부모 잠금: 4자리 비번 / 3×3 패턴 ----------
+   · 설정에서 정한 비번·패턴은 잠금 창에서 바로 쓰고, 시트 비번과 함께 인정된다.
+   · 패턴은 3×3 점을 4개 이상 **두 번** 그려야 저장된다(등록 창). */
+function lockTypeLabel(t){ return t === 'pattern' ? '3×3 패턴' : t === 'both' ? '비번 + 패턴' : '4자리 비번'; }
+function renderLockSettings(){
+  const seg = document.getElementById('lockTypeSeg');
+  if(seg) seg.querySelectorAll('[data-lt]').forEach(b=>{
+    const on = b.dataset.lt === (state.lockType || 'pin');
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  const lp = localLockPin(), pt = localLockPattern();
+  const pb = document.getElementById('lockPinBadge');
+  if(pb){ pb.textContent = lp ? '등록됨' : '미등록'; pb.classList.toggle('manual', !!lp); }
+  const rb = document.getElementById('lockPatBadge');
+  if(rb){ rb.textContent = pt ? `등록됨 (${pt.length}점)` : '미등록'; rb.classList.toggle('manual', !!pt); }
+  const st = document.getElementById('lockStat');
+  if(st){
+    let msg;
+    if(state.lockType === 'pattern') msg = pt ? '지금은 <b>3×3 패턴</b>으로 열어요' : '<b>패턴이 아직 없어서</b> 4자리 비번으로 열려요';
+    else if(state.lockType === 'both') msg = (lp && pt) ? '지금은 <b>비번 · 패턴 둘 다</b>로 열 수 있어요' : '<b>비번과 패턴을 모두</b> 등록하면 둘 다로 열 수 있어요';
+    else msg = lp ? '지금은 <b>4자리 비번</b>으로 열어요' : '4자리 비번을 정하면 이 앱에서 바로 열 수 있어요 (시트 비번도 그대로 써요)';
+    st.innerHTML = msg;
+  }
+}
+const lockTypeSegEl = document.getElementById('lockTypeSeg');
+if(lockTypeSegEl) lockTypeSegEl.addEventListener('click', e=>{
+  const b = e.target.closest('[data-lt]'); if(!b) return;
+  const t = b.dataset.lt;
+  if(t !== 'pin' && !localLockPattern()){ toast('〰️ 먼저 패턴을 그려서 등록해 주세요'); return; }
+  state.lockType = t; save(); renderLockSettings();
+  toast('🔐 잠금 방식을 ' + lockTypeLabel(t) + '으로 바꿨어요');
+});
+function saveLockPin(){
+  const inp = document.getElementById('lockPinInput');
+  const v = String((inp && inp.value) || '').replace(/\D/g, '');
+  if(!/^\d{4}$/.test(v)){ toast('🔢 숫자 4자리를 넣어 주세요'); if(inp) inp.focus(); return; }
+  state.lockPin = v;
+  if(state.lockType === 'pattern') state.lockType = 'both';   // 패턴만 쓰다가 비번도 정했다면 둘 다
+  save();
+  if(inp) inp.value = '';
+  renderLockSettings();
+  toast('🔢 4자리 비번을 저장했어요');
+}
+const lockPinInputEl = document.getElementById('lockPinInput');
+if(lockPinInputEl){
+  lockPinInputEl.addEventListener('input', ()=>{
+    const v = lockPinInputEl.value.replace(/\D/g, '').slice(0, 4);
+    if(v !== lockPinInputEl.value) lockPinInputEl.value = v;
+  });
+  lockPinInputEl.addEventListener('keydown', e=>{ if(e.key === 'Enter'){ e.preventDefault(); saveLockPin(); } });
+}
+document.getElementById('lockPinSave').addEventListener('click', saveLockPin);
+document.getElementById('lockPinClear').addEventListener('click', ()=>{
+  if(!localLockPin()){ toast('등록된 4자리 비번이 없어요'); return; }
+  if(!confirm('앱에서 정한 4자리 비번을 지울까요? (구글 시트 비번은 그대로예요)')) return;
+  state.lockPin = null;
+  if(state.lockType === 'both') state.lockType = localLockPattern() ? 'pattern' : 'pin';
+  save(); renderLockSettings();
+  toast('4자리 비번을 지웠어요');
+});
+/* 〰️ 패턴 등록 — 열 때마다 처음부터(두 번 그리기) */
+let patSetupFirst = null;
+function openPatSetup(){
+  patSetupFirst = null;
+  const step = document.getElementById('patSetupStep');
+  const err = document.getElementById('patSetupErr');
+  const box = document.getElementById('patSetupBox');
+  if(step) step.textContent = '3×3 점을 4개 이상 이어 그려 주세요';
+  if(err) err.textContent = '';
+  if(box) box.classList.remove('bad', 'ok');
+  resetAllPatternPads();
+  const ov = document.getElementById('patSetupOverlay');
+  if(ov) ov.classList.add('show');
+}
+function closePatSetup(){
+  const ov = document.getElementById('patSetupOverlay');
+  if(ov) ov.classList.remove('show');
+  patSetupFirst = null;
+  const box = document.getElementById('patSetupBox');
+  if(box) box.classList.remove('bad', 'ok');
+  resetAllPatternPads();
+}
+document.getElementById('lockPatSet').addEventListener('click', openPatSetup);
+document.getElementById('patSetupCancel').addEventListener('click', closePatSetup);
+document.getElementById('patSetupOverlay').addEventListener('click', e=>{ if(e.target.id === 'patSetupOverlay') closePatSetup(); });
+bindPatternPad(document.getElementById('patSetupBox'), document.getElementById('patSetupLine'), code=>{
+  const step = document.getElementById('patSetupStep');
+  const err = document.getElementById('patSetupErr');
+  const box = document.getElementById('patSetupBox');
+  if(!patSetupFirst){
+    patSetupFirst = code;
+    if(step) step.textContent = '한 번 더 같은 패턴을 그려 주세요';
+    if(err) err.textContent = '';
+    return;
+  }
+  if(code !== patSetupFirst){
+    patSetupFirst = null;
+    if(step) step.textContent = '3×3 점을 4개 이상 이어 그려 주세요';
+    if(err) err.textContent = '처음 그린 패턴과 달라요. 다시 그려 주세요';
+    if(box){ box.classList.remove('bad'); void box.offsetWidth; box.classList.add('bad'); }
+    return;
+  }
+  state.lockPattern = code;
+  if(state.lockType !== 'both') state.lockType = 'pattern';
+  save();
+  if(box){ box.classList.remove('bad'); box.classList.add('ok'); }
+  renderLockSettings();
+  setTimeout(()=>{ closePatSetup(); toast('〰️ 3×3 패턴을 저장했어요'); }, 260);
+});
+document.getElementById('lockPatClear').addEventListener('click', ()=>{
+  if(!localLockPattern()){ toast('등록된 패턴이 없어요'); return; }
+  if(!confirm('앱에서 그린 3×3 패턴을 지울까요?')) return;
+  state.lockPattern = null;
+  if(state.lockType === 'pattern') state.lockType = 'pin';
+  else if(state.lockType === 'both' && !localLockPin()) state.lockType = 'pin';
+  save(); renderLockSettings();
+  toast('〰️ 패턴을 지웠어요');
+});
+renderLockSettings();
 /* 오늘 모드 — 설정 안에서도 부모가 바로 바꿀 수 있다 (이미 비밀번호를 통과한 창) */
 panel.querySelectorAll('[data-set-mode]').forEach(b=>{
   b.addEventListener('click', ()=>{
@@ -13288,6 +13674,7 @@ function restorePayload(obj, silent){
     /* 백업에 담긴 긍정 확언·미션 목록도 바로 화면에 반영한다 */
     renderAffirm(); renderAffirmSettings(); renderMissionSettings();
     renderPanelMode(); renderPanelStatus();
+    renderLockSettings();          // 🔐 v3.6.0 — 백업에 담긴 비번·패턴 설정도 바로 반영
     renderFruitBadge(); updatePartnerPopup();     // 🍎 백업에 담긴 과일 수를 바로 반영
     tick();
     if(!silent) toast('✅ 백업을 불러왔어요');
@@ -13814,6 +14201,7 @@ document.getElementById('resetAll').addEventListener('click', parentOnly(()=>{
     pastKey = null;              // v72
     aheadKey = null;             // v79 — 미리 열어 둔 다음 모험도 닫는다
     renderFruitBadge(); updatePartnerPopup();       // 🍎 과일도 0으로
+    renderLockSettings();                           // 🔐 v3.6.0 — 직접 등록한 비번·패턴도 지운다
     tick();
     toast('전체 초기화 완료');
   }
