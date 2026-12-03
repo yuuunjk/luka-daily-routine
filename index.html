@@ -4,6 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>LUKA DAILY ROUTINE</title>
+<!-- v3.7.1 (구 v107) — 🔢 비번 보기/숨기기 · ⚡ XP·도감 ± · ⚙️ 설정 가독성 개편
+     (사용자 요청 2026-12-03 "루틴앱 담아둘 것 1~3" → "모두반영" · 라이브 배포본 — 2026-12-03)
+     · ① 🔐 설정 > 4자리 비번 — 등록된 숫자가 그대로 보이고 `🕶 숨김` / `👀 보기` 버튼으로 가린다(학급일지와 같은 방식).
+          저장해도 칸이 비워지지 않아 바로 확인할 수 있다.
+     · ② 🎁 보상·도감 — `⚡ XP +50 / −50`, `🔴 포켓몬 +1 / −1` 을 보상 탭으로 옮기고 테스트 탭에서는 걷어냈다.
+          (도감 −1은 가장 최근에 등록한 포켓몬 1마리)
+     · ③ ⚙️ 설정 — 네 탭 모두 **카드 한 장 = 한 갈래**로 묶고 제목·간격·글자를 다듬어 버튼 아래 설명을 한 줄로 줄였다.
+          `🔄 오늘 할 일·경험치 리셋` 은 🧪 테스트 탭으로 옮겼다.
+     · 단계적 배포 — 기존 3.7.0 기기의 기록(localStorage lukaPokemonDashboard.v1)은 그대로 이어진다. -->
 <!-- v3.7.0 (구 v106) — 🎛 설정 정리 · 🎁 보상 한곳 · 🏫 오후루틴 '공부 준비' 제거 · 🍎 피카츄 음량 70%
      (사용자 요청 2026-12-02 "루틴앱 담아둘 것 1~6" → "반영해." · 라이브 배포본 — 2026-12-02)
      · ① 🍎 피카츄 알림음(항목 체크) 음량 — 지금의 **70%** (a.volume 0.8 → 0.56). 미션 효과음·8-bit 비프는 그대로.
@@ -2646,12 +2655,22 @@
   .setbody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 2px 10px;}
   .ppane{display:none;}
   .ppane.show{display:block;}
+  /* ===== v3.7.1 — 설정 화면 가독성 개편 =====
+     한 카드(.setcard) = 한 갈래. 제목은 짧고 또렷하게, 설명은 한 줄만 남긴다. */
+  .setcard{background:#fff;border:1.5px solid #ebe5d2;border-radius:13px;
+    padding:9px 10px 10px;margin:0 0 8px;}
+  .setcard.soft{background:#fbfaf4;border-color:#eee9db;}
+  .setcard.warnzone{background:#fff8f6;border-color:#f5dcd6;}
+  .setcard > .pgrid:last-child,
+  .setcard > .pnow:last-child,
+  .setcard > .lrow:last-child,
+  .setcard > .phint:last-child{margin-bottom:0;}
   .psec{display:flex;align-items:center;gap:6px;flex-wrap:wrap;
-    font-size:12px;font-weight:900;color:#8a7a66;margin:12px 0 6px;line-height:1.3;}
+    font-size:11.5px;font-weight:900;color:#7a6a52;letter-spacing:-.2px;margin:0 0 7px;line-height:1.3;}
   .psec.first{margin-top:0;}
   /* v3.7.0 — 설정 안 작은 갈래 제목 (드라이브 / 기기 파일 · 시트 / 캘린더) */
   .pssub{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11px;font-weight:900;
-    color:#9a8d78;margin:9px 0 5px;line-height:1.3;}
+    color:#96896f;margin:10px 0 5px;line-height:1.3;}
   .pstat{font-size:11.5px;font-weight:800;color:#7a6a52;background:#f4f7ee;border-radius:9px;
     padding:6px 9px;margin:0 0 9px;line-height:1.4;}
   .pstat b{color:#b26a00;}
@@ -2673,6 +2692,8 @@
   .fgive .frow{display:flex;gap:5px;min-width:0;}
   .fgive .fplus{flex:1 1 auto;min-width:0;}
   .fgive .fminus{flex:0 0 auto;width:30px;padding:7px 0;background:#fdeceb;color:#c0392b;font-size:12px;}
+  /* v3.7.1 — XP −50 처럼 두 자리 숫자를 빼는 버튼 (클래스 이름 `.num` 은 다른 곳에서 쓰므로 `.num2` ) */
+  .fgive .fminus.num2{width:36px;letter-spacing:-.4px;}
   .fgive .fminus:active{transform:translateY(1px);}
   .fgive .fplus.sp{background:#fff6d8;color:#8a6a00;}
   .fgive .fplus:disabled,.fgive .fminus:disabled{opacity:.4;}
@@ -2684,7 +2705,7 @@
   /* v93 — 입력칸 예시 문구는 '내가 넣은 값'과 한눈에 구분되게 아주 흐리게 */
   .ptext::placeholder{color:#cbd5e1; opacity:1;}
   #calUrlInput::placeholder{color:#cbd5e1; opacity:1;}
-  .phint{display:block;font-size:10.5px;font-weight:800;color:#9a8d78;line-height:1.4;margin:4px 0 0;}
+  .phint{display:block;font-size:11px;font-weight:800;color:#948871;line-height:1.35;margin:6px 0 0;}
   .mrow{display:flex;align-items:center;gap:6px;margin-bottom:6px;}
   .mrow input.micon{flex:0 0 auto;width:34px;padding:5px 2px;text-align:center;font-size:15px;line-height:1.2;
     font-family:inherit;color:#4a5a44;border:2px solid #dfe5d4;border-radius:9px;background:#fff;font-weight:800;}
@@ -2812,8 +2833,11 @@
   .lseg button.on{background:#fff3c9;border-color:#e8c46a;color:#7a5b00;box-shadow:0 2px 0 rgba(120,90,20,.12);}
   .lseg button:active{transform:translateY(1px);}
   .lrow{display:flex;gap:6px;align-items:stretch;margin-bottom:6px;}
-  .lrow .ptext{flex:1 1 auto;min-width:0;letter-spacing:.2em;}
+  .lrow .ptext{flex:1 1 auto;min-width:0;letter-spacing:.2em;font-size:15px;font-weight:900;text-align:center;color:#4a5a44;}
   .lrow .pbtn{flex:0 0 auto;}
+  /* v3.7.1 — 🔢 4자리 비번 보기/숨기기 (학급일지와 같은 방식: 기본은 숫자가 보인다) */
+  .pbtn.eye{min-width:66px;background:#f3f1e6;color:#7a6a52;box-shadow:inset 0 0 0 1.5px #e7e2d0;}
+  .pbtn.eye:active{transform:translateY(1px);}
   .lokstat{font-size:11.5px;font-weight:800;color:#6b5a3e;background:#fffdf0;border:1.5px dashed #e6dcc0;
     border-radius:9px;padding:6px 9px;margin-bottom:7px;line-height:1.4;}
   .lokstat b{color:#b26a00;}
@@ -5352,218 +5376,244 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
     <div class="ppane show" data-ppane="time" role="tabpanel" aria-label="테스트">
       <div class="pstat" id="pStat">지금 상태를 확인하는 중…</div>
 
-      <!-- v93 — ☀️ 아침 브리핑 팝업을 테스트 탭 **맨 위**로 (v75 의 테스트 버튼을 그대로 옮겼다) -->
-      <div class="psec first">☀️ 아침 브리핑 팝업</div>
-      <div class="pgrid">
-        <button class="pbtn" id="testWxBrief" type="button">☀️ 아침 브리핑 팝업 띄우기</button>
-        <button class="pbtn" id="testWxBriefReset" type="button">↩ 오늘 팝업 초기화</button>
+      <!-- v93 — ☀️ 아침 브리핑 팝업 (테스트 탭 맨 위) -->
+      <div class="setcard">
+        <div class="psec first">☀️ 아침 브리핑 팝업</div>
+        <div class="pgrid">
+          <button class="pbtn" id="testWxBrief" type="button">☀️ 팝업 띄우기</button>
+          <button class="pbtn" id="testWxBriefReset" type="button">↩ 오늘 초기화</button>
+        </div>
+        <span class="phint">하루 한 번 자동으로 떠요 · '띄우기'는 지금 한 번만</span>
+        <span class="phint" id="wxCalHint">📅 일정을 함께 보려면 [💾 데이터·앱] 탭에서 캘린더 주소를 넣어 주세요.</span>
       </div>
-      <span class="phint">기상부터 출발 전까지 하루 한 번 자동으로 떠요. '띄우기'는 지금 한 번만 보여 줘요.</span>
-      <span class="phint" id="wxCalHint">📅 일정을 함께 보려면 [💾 데이터·앱] 탭의 캘린더 연동 주소를 넣어 주세요.</span>
 
-      <div class="psec">테스트 시간</div>
-      <div class="pgrid">
-        <button class="pbtn ptime wide" data-time="real"><b>실제 시간</b><span>지금 시각으로 돌아가기</span></button>
-        <button class="pbtn ptime" data-time="08:00"><b>08:00</b><span>아침 시작</span></button>
-        <button class="pbtn ptime" data-time="08:34:55"><b>08:34:55</b><span>출발 5초 전</span></button>
-        <button class="pbtn ptime" data-time="16:10"><b>16:10</b><span>오후 루틴</span></button>
-        <button class="pbtn ptime" data-time="20:59:55"><b>20:59:55</b><span>취침 5초 전</span></button>
-        <button class="pbtn ptime" data-time="21:20"><b>21:20</b><span>취침 시작</span></button>
-        <button class="pbtn ptime" data-time="21:39:55"><b>21:39:55</b><span>마감 5초 전</span></button>
+      <div class="setcard">
+        <div class="psec first">🕒 테스트 시간 · 오늘 모드</div>
+        <div class="pgrid">
+          <button class="pbtn ptime wide" data-time="real"><b>실제 시간</b><span>지금 시각으로 돌아가기</span></button>
+          <button class="pbtn ptime" data-time="08:00"><b>08:00</b><span>아침 시작</span></button>
+          <button class="pbtn ptime" data-time="08:34:55"><b>08:34:55</b><span>출발 5초 전</span></button>
+          <button class="pbtn ptime" data-time="16:10"><b>16:10</b><span>오후 루틴</span></button>
+          <button class="pbtn ptime" data-time="20:59:55"><b>20:59:55</b><span>취침 5초 전</span></button>
+          <button class="pbtn ptime" data-time="21:20"><b>21:20</b><span>취침 시작</span></button>
+          <button class="pbtn ptime" data-time="21:39:55"><b>21:39:55</b><span>마감 5초 전</span></button>
+        </div>
+        <div class="pgrid pgrid4">
+          <button class="pbtn pmode" type="button" data-set-mode="school" aria-pressed="false">🏫 등교</button>
+          <button class="pbtn pmode" type="button" data-set-mode="afterschool" aria-pressed="false">🎒 방과후</button>
+          <button class="pbtn pmode" type="button" data-set-mode="holiday" aria-pressed="false">🗓️ 공휴일</button>
+          <button class="pbtn pmode" type="button" data-set-mode="vacation" aria-pressed="false">🏖️ 방학</button>
+        </div>
+        <span class="phint">오늘 하루만 적용 · 테스트 시간은 화면만 미리 보는 값이에요</span>
       </div>
-      <div class="psec">오늘 모드</div>
-      <div class="pgrid pgrid4">
-        <button class="pbtn pmode" type="button" data-set-mode="school" aria-pressed="false">🏫 등교</button>
-        <button class="pbtn pmode" type="button" data-set-mode="afterschool" aria-pressed="false">🎒 방과후</button>
-        <button class="pbtn pmode" type="button" data-set-mode="holiday" aria-pressed="false">🗓️ 공휴일</button>
-        <button class="pbtn pmode" type="button" data-set-mode="vacation" aria-pressed="false">🏖️ 방학</button>
-      </div>
-      <span class="phint">여기서 바꾸면 오늘 하루만 적용되고, 다음 날은 요일 기본값으로 돌아가요.</span>
-      <span class="phint">테스트 시간은 화면만 미리 보는 값이에요 — 기록·보상은 그대로 남아요.</span>
 
       <!-- v69 — ☀️ 아침 루틴 조기 시작 (기상 시각 전에도 지금 바로 아침 루틴을 연다) -->
-      <div class="psec">☀️ 아침 루틴 조기 시작</div>
-      <div class="pgrid">
-        <button class="pbtn" id="earlyStart" type="button">☀️ 아침루틴 조기시작</button>
-        <button class="pbtn" id="earlyReset" type="button">↩ 해제</button>
+      <div class="setcard">
+        <div class="psec first">☀️ 아침 루틴 조기 시작</div>
+        <div class="pgrid">
+          <button class="pbtn" id="earlyStart" type="button">☀️ 조기 시작</button>
+          <button class="pbtn" id="earlyReset" type="button">↩ 해제</button>
+        </div>
+        <span class="phint" id="earlyState">오늘 하루만 적용되고, 날짜가 바뀌면 저절로 풀려요.</span>
       </div>
-      <span class="phint" id="earlyState">오늘 하루만 적용되고, 날짜가 바뀌면 저절로 풀려요.</span>
 
-      <!-- v45 — 루틴별 파트너 대화 횟수 초기화 -->
-      <div class="psec">💬 파트너 대화</div>
-      <div class="pgrid">
-        <button class="pbtn wide" id="testCheerReset" type="button">💬 파트너 대화 초기화</button>
+      <!-- v45 · v67 · v100 · v97 — 팝업 미리 보기 -->
+      <div class="setcard">
+        <div class="psec first">🪟 팝업 미리 보기</div>
+        <div class="pssub">🌙 잘 준비 · 밤 9시~9:39</div>
+        <div class="pgrid">
+          <button class="pbtn" id="testNightAsk" type="button">🌙 팝업 띄우기</button>
+          <button class="pbtn" id="testNightAskReset" type="button">↩ 초기화</button>
+        </div>
+        <div class="pssub">🌙 밤 휴식 화면 · 내일의 모험 지도</div>
+        <div class="pgrid">
+          <button class="pbtn" id="testNightRest" type="button">🌙 화면 보기</button>
+          <button class="pbtn" id="testNightRestReset" type="button">↩ 실제 시간으로</button>
+        </div>
+        <div class="pssub">📅 오늘·내일 일정</div>
+        <div class="pgrid">
+          <button class="pbtn wide" id="testSchedPop" type="button">📅 일정 팝업 열기</button>
+        </div>
+        <span class="phint">아이 화면과 같은 팝업이에요 · 기록·보상은 그대로 남아요</span>
       </div>
-      <span class="phint">시간대마다 3번씩 대화가 오가요. 이 버튼은 처음으로 되돌려요.</span>
 
-      <!-- v67 — 🌙 밤 9시 잘 준비 팝업 테스트 -->
-      <div class="psec">🌙 잘 준비(밤 9시) 팝업</div>
-      <div class="pgrid">
-        <button class="pbtn" id="testNightAsk" type="button">🌙 9시 팝업 띄우기</button>
-        <button class="pbtn" id="testNightAskReset" type="button">↩ 팝업 초기화</button>
+      <div class="setcard">
+        <div class="psec first">💬 파트너 대화</div>
+        <div class="pgrid">
+          <button class="pbtn wide" id="testCheerReset" type="button">💬 대화 횟수 초기화</button>
+        </div>
+        <span class="phint">시간대마다 3번씩 — 이 버튼은 처음으로 되돌려요</span>
       </div>
-      <span class="phint">밤 9시~9시 39분, 잘 준비를 아직 안 했을 때 한 번 말을 걸어요.</span>
 
-      <!-- v100 — 🌙 밤 휴식 화면(내일의 모험 지도) 미리 보기. 21:40 '내일 모험 지도' 팝업은 없앴다. -->
-      <div class="psec">🌙 밤 휴식 화면 · 내일의 모험 지도</div>
-      <div class="pgrid">
-        <button class="pbtn wide" id="testNightRest" type="button">🌙 밤 휴식 화면 보기</button>
-        <button class="pbtn wide" id="testNightRestReset" type="button">↩ 실제 시간으로 돌아가기</button>
+      <!-- v3.7.1 — 오늘 초기화는 테스트 탭으로 모았다 -->
+      <div class="setcard">
+        <div class="psec first">♻️ 오늘 초기화</div>
+        <div class="pgrid">
+          <button class="pbtn warn wide" id="resetTasks" type="button">🔄 오늘 할 일·경험치 리셋</button>
+        </div>
+        <span class="phint">오늘 체크·경험치·잡은 포켓몬까지 처음으로 되돌려요</span>
       </div>
-      <span class="phint">잘 준비를 마친 뒤 나오는 밤 화면이에요. '보기'는 보상 없이 미리 보여 줘요.</span>
-
-      <!-- v97 — 📅 오늘·내일 일정 팝업 (헤더 카드를 누르면 열리는 그 팝업) -->
-      <div class="psec">📅 오늘·내일 일정 팝업</div>
-      <div class="pgrid">
-        <button class="pbtn wide" id="testSchedPop" type="button">📅 오늘·내일 일정 팝업 열기</button>
-      </div>
-      <span class="phint">헤더의 📅 일정 카드를 누르면 열리는 팝업이에요.</span>
-
     </div>
 
     <!-- 탭 2: 확언 · 미션 -->
     <div class="ppane" data-ppane="say" role="tabpanel" aria-label="마음 스킬·미션">
-      <div class="psec first">🔥 트레이너 LUKA의 마음 스킬 <span class="pbadge" id="affirmMode">🤖 자동 (매일 랜덤)</span></div>
-      <div class="pnow" id="affirmNow"></div>
-      <textarea class="ptext" id="affirmInput" rows="2" maxlength="40" placeholder="문장을 입력하세요" aria-label="오늘의 긍정 확언 직접 입력"></textarea>
-      <div class="pgrid" style="margin-top:6px">
-        <button class="pbtn" id="affirmApply" type="button">적용(수동)</button>
-        <button class="pbtn" id="affirmAuto" type="button">자동으로(매일 랜덤)</button>
+      <div class="setcard">
+        <div class="psec first">🔥 마음 스킬 <span class="pbadge" id="affirmMode">🤖 자동 (매일 랜덤)</span></div>
+        <div class="pnow" id="affirmNow"></div>
+        <textarea class="ptext" id="affirmInput" rows="2" maxlength="40" placeholder="문장을 입력하세요" aria-label="오늘의 긍정 확언 직접 입력"></textarea>
+        <div class="pgrid" style="margin-top:6px">
+          <button class="pbtn" id="affirmApply" type="button">적용(수동)</button>
+          <button class="pbtn" id="affirmAuto" type="button">자동으로(매일 랜덤)</button>
+        </div>
+        <span class="phint">자동은 46문장 중 하루 하나 · 40자 이내</span>
       </div>
-      <span class="phint">자동은 날짜마다 46문장 중 하나가 나와요. (40자 이내)</span>
 
-      <!-- v41 — 내일 문구 미리보기 + 내일 하루만 직접 지정 -->
-      <div class="psec">📅 내일 문구 미리보기 <span class="pbadge" id="affirmTomorrowBadge">🤖 자동 예정</span></div>
-      <div class="pnow" id="affirmTomorrow"></div>
-      <textarea class="ptext" id="affirmTomorrowInput" rows="2" maxlength="40" placeholder="내일 나올 문장을 직접 입력하세요" aria-label="내일의 긍정 확언 직접 지정"></textarea>
-      <div class="pgrid" style="margin-top:6px">
-        <button class="pbtn" id="affirmTomorrowSave" type="button">내일 문구 저장</button>
-        <button class="pbtn" id="affirmTomorrowReset" type="button">자동으로 되돌리기</button>
+      <div class="setcard">
+        <div class="psec first">📅 내일 문구 <span class="pbadge" id="affirmTomorrowBadge">🤖 자동 예정</span></div>
+        <div class="pnow" id="affirmTomorrow"></div>
+        <textarea class="ptext" id="affirmTomorrowInput" rows="2" maxlength="40" placeholder="내일 나올 문장을 직접 입력하세요" aria-label="내일의 긍정 확언 직접 지정"></textarea>
+        <div class="pgrid" style="margin-top:6px">
+          <button class="pbtn" id="affirmTomorrowSave" type="button">내일 문구 저장</button>
+          <button class="pbtn" id="affirmTomorrowReset" type="button">자동으로 되돌리기</button>
+        </div>
+        <span class="phint">저장하면 내일 하루만 그 문장이 나와요</span>
       </div>
-      <span class="phint">저장하면 내일 하루만 그 문장이 나와요. (40자 이내)</span>
 
-      <div class="psec">🏥 포켓몬센터 미션 (집안일) <span class="pbadge" id="missionCount">3개</span></div>
-      <div id="missionRows"></div>
-      <div class="pgrid">
-        <button class="pbtn" id="missionAdd" type="button">＋ 미션 추가</button>
-        <button class="pbtn" id="missionReset" type="button">기본값으로 복원</button>
+      <div class="setcard">
+        <div class="psec first">🏥 포켓몬센터 미션 (집안일) <span class="pbadge" id="missionCount">3개</span></div>
+        <div id="missionRows"></div>
+        <div class="pgrid">
+          <button class="pbtn" id="missionAdd" type="button">＋ 미션 추가</button>
+          <button class="pbtn" id="missionReset" type="button">기본값으로 복원</button>
+        </div>
+        <span class="phint">이름은 카드에 바로 반영 · 숫자는 하루 최대 횟수(1~9)</span>
       </div>
-      <span class="phint">이름을 고치면 미션 카드에 바로 반영돼요. 숫자칸은 하루 최대 횟수예요.</span>
     </div>
 
     <!-- 탭 3: 보상 · 도감 -->
     <div class="ppane" data-ppane="reward" role="tabpanel" aria-label="보상·도감">
       <!-- v3.7.0 — 🎁 보상 조정: 과일 · 스페셜 과일 · 강화 XP · 강화권을 한곳에 모으고 각각 +1 / −1 -->
-      <div class="psec first">🎁 보상 조정</div>
-      <div class="pnow" id="fruitNow">보유 🍎 0개 · 🌟 0개</div>
-      <div class="pnow" id="boostNow">⚡ 강화 XP 0/8 · 🎟 0장</div>
-      <div class="pgrid fgive">
-        <span class="frow"><button class="pbtn fplus" id="fruitPlus" type="button">🍎 과일 +1</button><button class="pbtn fminus" id="fruitMinus" type="button" aria-label="과일 1개 빼기" title="과일 1개 빼기">−1</button></span>
-        <span class="frow"><button class="pbtn fplus sp" id="specialPlus" type="button">🌟 스페셜 과일 +1</button><button class="pbtn fminus" id="specialMinus" type="button" aria-label="스페셜 과일 1개 빼기" title="스페셜 과일 1개 빼기">−1</button></span>
-        <span class="frow"><button class="pbtn fplus" id="boostXpPlus" type="button">⚡ 강화 XP +1</button><button class="pbtn fminus" id="boostXpMinus" type="button" aria-label="강화 XP 1칸 빼기" title="강화 XP 1칸 빼기">−1</button></span>
-        <span class="frow"><button class="pbtn fplus" id="ticketPlus" type="button">🎟 강화권 +1</button><button class="pbtn fminus" id="ticketMinus" type="button" aria-label="강화권 1장 빼기" title="강화권 1장 빼기">−1</button></span>
+      <div class="setcard">
+        <div class="psec first">🎁 보상 조정</div>
+        <div class="pnow" id="fruitNow">보유 🍎 0개 · 🌟 0개</div>
+        <div class="pnow" id="boostNow">⚡ 강화 XP 0/8 · 🎟 0장</div>
+        <div class="pgrid fgive">
+          <span class="frow"><button class="pbtn fplus" id="fruitPlus" type="button">🍎 과일 +1</button><button class="pbtn fminus" id="fruitMinus" type="button" aria-label="과일 1개 빼기" title="과일 1개 빼기">−1</button></span>
+          <span class="frow"><button class="pbtn fplus sp" id="specialPlus" type="button">🌟 스페셜 과일 +1</button><button class="pbtn fminus" id="specialMinus" type="button" aria-label="스페셜 과일 1개 빼기" title="스페셜 과일 1개 빼기">−1</button></span>
+          <span class="frow"><button class="pbtn fplus" id="boostXpPlus" type="button">⚡ 강화 XP +1</button><button class="pbtn fminus" id="boostXpMinus" type="button" aria-label="강화 XP 1칸 빼기" title="강화 XP 1칸 빼기">−1</button></span>
+          <span class="frow"><button class="pbtn fplus" id="ticketPlus" type="button">🎟 강화권 +1</button><button class="pbtn fminus" id="ticketMinus" type="button" aria-label="강화권 1장 빼기" title="강화권 1장 빼기">−1</button></span>
+        </div>
+        <span class="phint">누르면 바로 반영돼요 · 0 아래로는 내려가지 않아요</span>
       </div>
-      <span class="phint">누르면 바로 반영돼요. −1은 실수로 줬을 때만 — 0 아래로는 내려가지 않아요.</span>
 
-      <div class="psec">🧪 테스트</div>
-      <div class="pgrid">
-        <button class="pbtn wide" id="resetTasks">🔄 오늘 할 일·경험치 리셋</button>
-        <button class="pbtn" id="testXp">XP +50 테스트</button>
-        <button class="pbtn" id="testPoke1">🔴 도감 포켓몬 +1</button>
-        <button class="pbtn wide" id="testPoke3">🔴 도감 포켓몬 +3</button>
+      <!-- v3.7.1 — XP · 도감 포켓몬은 보상 탭으로 모으고 테스트 탭에서는 뺐다 -->
+      <div class="setcard">
+        <div class="psec first">⚡ 경험치 · 도감 <span class="pbadge">테스트</span></div>
+        <div class="pgrid fgive">
+          <span class="frow"><button class="pbtn fplus" id="xpPlus" type="button">⚡ XP +50</button><button class="pbtn fminus num2" id="xpMinus" type="button" aria-label="XP 50 빼기" title="XP 50 빼기">−50</button></span>
+          <span class="frow"><button class="pbtn fplus" id="dexPlus" type="button">🔴 포켓몬 +1</button><button class="pbtn fminus" id="dexMinus" type="button" aria-label="도감 포켓몬 1마리 빼기" title="도감 포켓몬 1마리 빼기">−1</button></span>
+        </div>
+        <span class="phint">아직 잡지 않은 포켓몬을 등록해요 (배틀·카드 확인용)</span>
       </div>
-      <span class="phint">도감 +1/+3은 아직 잡지 않은 포켓몬을 등록해요 (배틀·카드 확인용).</span>
 
-      <!-- v100 — 🔐 보호자 전용: 오늘의 공부와 상관없이 배틀을 바로 열어 준다(설정은 부모 비번 뒤에 있다) -->
-      <div class="psec">🔐 보호자 전용 · 배틀</div>
-      <div class="pgrid">
-        <button class="pbtn wide bt-run" id="runBattle" type="button">⚔️ 배틀 실행</button>
+      <!-- v100 — 🔐 보호자 전용: 오늘의 공부와 상관없이 배틀을 바로 열어 준다 -->
+      <div class="setcard">
+        <div class="psec first">🔐 보호자 전용 · 배틀</div>
+        <div class="pgrid">
+          <button class="pbtn wide bt-run" id="runBattle" type="button">⚔️ 배틀 실행</button>
+        </div>
+        <span class="phint">아이 화면에는 없어요 — 공부 완료와 상관없이 배틀을 열어 줘요</span>
       </div>
-      <span class="phint">아이 화면에는 보이지 않는 보호자용 버튼이에요 — 공부 완료 여부와 상관없이 배틀을 열어 줘요.</span>
     </div>
 
     <!-- 탭 4: 데이터 · 앱 — v3.7.0: ① 새로고침과 백업 → ② 패턴과 비번 설정 → ③ 시트와 캘린더 연동 -->
     <div class="ppane" data-ppane="data" role="tabpanel" aria-label="데이터·앱">
-      <!-- ① 새로고침과 백업 — 백업은 ☁️ 드라이브 / 💾 기기 파일 두 갈래로만 나눠 둔다 -->
-      <div class="psec first">🔄 새로고침과 백업</div>
-      <div class="pgrid">
-        <button class="pbtn wide" id="webReloadBtn" type="button" title="캐시를 건너뛰고 최신 배포본으로 다시 열어요">🔄 웹앱 새로고침</button>
+      <!-- ① 새로고침과 백업 — 백업은 ☁️ 드라이브 / 💾 기기 파일 두 갈래 -->
+      <div class="setcard">
+        <div class="psec first">🔄 새로고침과 백업</div>
+        <div class="pgrid">
+          <button class="pbtn wide" id="webReloadBtn" type="button" title="캐시를 건너뛰고 최신 배포본으로 다시 열어요">🔄 웹앱 새로고침</button>
+        </div>
+        <div class="pssub">☁️ 드라이브 자동 백업 <span class="pbadge" id="dvBadge">미연결</span></div>
+        <div class="dvnow" id="dvNow" data-state="off">아직 켜지 않았어요 — 아래 <b>📅 루카 구글 캘린더 연동 주소</b>를 넣으면 <b>같은 주소</b>로 드라이브 백업도 함께 켜져요.</div>
+        <div class="pgrid">
+          <button class="pbtn cloud" id="dvBackupBtn" type="button">☁️ 지금 바로 백업</button>
+          <button class="pbtn" id="dvRestoreBtn" type="button">📂 드라이브에서 복원</button>
+        </div>
+        <span class="phint" id="dvHint">루틴·공부를 마칠 때마다 덮어써요 · 최근 30일 보관</span>
+        <div class="pssub">💾 기기 파일</div>
+        <div class="pgrid">
+          <button class="pbtn" id="backupBtn" type="button">💾 파일로 백업</button>
+          <button class="pbtn" id="restoreBtn" type="button">📂 파일에서 불러오기</button>
+          <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+        </div>
+        <span class="phint">백업 파일(.json)은 이 기기에만 저장돼요</span>
       </div>
-      <!-- v101 — ☁️ 구글 드라이브 자동 백업 + 앱 안 복원.
-           · 새 주소를 만들지 않는다 — 아래 📅 캘린더 연동 주소(같은 Apps Script 웹앱) 하나를 그대로 쓴다.
-           · v104 — 아침·오후·잘 준비 루틴과 오늘의 공부를 모두 마쳤을 때마다 오늘 파일
-             (luka-backup-YYYY-MM-DD.json)을 덮어쓴다(최근 30일치 보관 · 5분 타이머는 걷어냄).
-           · 못 보낸 백업은 큐에 남겨 두고 연결되거나 앱을 다시 열 때 조용히 다시 보낸다.
-           · 아이 화면에는 아무 표시도 하지 않는다 — 이 탭에서만 보인다. -->
-      <div class="pssub">☁️ 드라이브 자동 백업 <span class="pbadge" id="dvBadge">미연결</span></div>
-      <div class="dvnow" id="dvNow" data-state="off">아직 켜지 않았어요 — 아래 <b>📅 루카 구글 캘린더 연동 주소</b>를 넣으면 <b>같은 주소</b>로 드라이브 백업도 함께 켜져요.</div>
-      <div class="pgrid">
-        <button class="pbtn cloud" id="dvBackupBtn" type="button">☁️ 지금 바로 백업</button>
-        <button class="pbtn" id="dvRestoreBtn" type="button">📂 드라이브에서 복원</button>
-      </div>
-      <span class="phint" id="dvHint">루틴·공부를 마칠 때마다 조용히 덮어써요 · 최근 30일 보관. 못 보낸 백업은 연결되면 다시 보내요.</span>
-      <div class="pssub">💾 기기 파일</div>
-      <div class="pgrid">
-        <button class="pbtn" id="backupBtn" type="button">💾 파일로 백업</button>
-        <button class="pbtn" id="restoreBtn" type="button">📂 파일에서 불러오기</button>
-        <input type="file" id="restoreFile" accept=".json,application/json" hidden>
-      </div>
-      <span class="phint">백업 파일(.json)은 이 기기에만 저장돼요.</span>
 
       <!-- ② 🔐 패턴과 비번 설정 — v3.6.0 부모 잠금(4자리 비번 / 3×3 패턴) · 시트 비번도 함께 인정 -->
-      <div class="psec">🔐 패턴과 비번 설정</div>
-      <div class="lokstat" id="lockStat">지금은 <b>시트 비번</b>으로 열려요</div>
-      <div class="lseg" id="lockTypeSeg" role="group" aria-label="잠금 방식">
-        <button type="button" data-lt="pin" class="on" aria-pressed="true">🔢 4자리 비번</button>
-        <button type="button" data-lt="pattern" aria-pressed="false">〰️ 3×3 패턴</button>
-        <button type="button" data-lt="both" aria-pressed="false">둘 다</button>
-      </div>
-      <span class="phint">잠금 창에 처음 보여 줄 방식 — 비번과 패턴 둘 다 쓸 수 있어요.</span>
+      <div class="setcard">
+        <div class="psec first">🔐 패턴과 비번 설정</div>
+        <div class="lokstat" id="lockStat">지금은 <b>시트 비번</b>으로 열려요</div>
+        <div class="lseg" id="lockTypeSeg" role="group" aria-label="잠금 방식">
+          <button type="button" data-lt="pin" class="on" aria-pressed="true">🔢 4자리 비번</button>
+          <button type="button" data-lt="pattern" aria-pressed="false">〰️ 3×3 패턴</button>
+          <button type="button" data-lt="both" aria-pressed="false">둘 다</button>
+        </div>
+        <span class="phint">잠금 창에 처음 보여 줄 방식이에요</span>
 
-      <div class="pssub">🔢 4자리 비밀번호 <span class="pbadge" id="lockPinBadge">미등록</span></div>
-      <div class="lrow">
-        <input class="ptext" id="lockPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off"
-               placeholder="숫자 4자리" aria-label="새 4자리 비밀번호">
-        <button class="pbtn" id="lockPinSave" type="button">저장</button>
-        <button class="pbtn" id="lockPinClear" type="button">지우기</button>
-      </div>
-      <span class="phint" id="lockPinHint">이 기기에만 저장돼요.</span>
+        <!-- v3.7.1 — 비번 확인용: 숫자를 그대로 보여 주고 🕶 버튼으로 가린다 (학급일지와 같은 방식) -->
+        <div class="pssub">🔢 4자리 비밀번호 <span class="pbadge" id="lockPinBadge">미등록</span></div>
+        <div class="lrow">
+          <input class="ptext" id="lockPinInput" type="text" inputmode="numeric" maxlength="4" autocomplete="off"
+                 placeholder="숫자 4자리" aria-label="4자리 비밀번호">
+          <button class="pbtn eye" id="lockPinEye" type="button" aria-pressed="true" title="비밀번호 숨기기" aria-label="비밀번호 숨기기">🕶 숨김</button>
+        </div>
+        <div class="pgrid">
+          <button class="pbtn" id="lockPinSave" type="button">저장</button>
+          <button class="pbtn" id="lockPinClear" type="button">지우기</button>
+        </div>
+        <span class="phint" id="lockPinHint">이 기기에만 저장돼요 · 시트의 '비밀번호' 칸도 그대로 써요</span>
 
-      <div class="pssub">〰️ 3×3 패턴 <span class="pbadge" id="lockPatBadge">미등록</span></div>
-      <div class="pgrid">
-        <button class="pbtn" id="lockPatSet" type="button">〰️ 패턴 그리기</button>
-        <button class="pbtn" id="lockPatClear" type="button">패턴 지우기</button>
+        <div class="pssub">〰️ 3×3 패턴 <span class="pbadge" id="lockPatBadge">미등록</span></div>
+        <div class="pgrid">
+          <button class="pbtn" id="lockPatSet" type="button">〰️ 패턴 그리기</button>
+          <button class="pbtn" id="lockPatClear" type="button">패턴 지우기</button>
+        </div>
+        <span class="phint" id="lockPatHint">점 4개 이상을 두 번 그리면 저장돼요</span>
       </div>
-      <span class="phint" id="lockPatHint">점 4개 이상을 두 번 그리면 저장돼요.</span>
-      <span class="phint">🔑 시트의 '비밀번호' 칸 비번도 함께 써요.</span>
 
       <!-- ③ 📊 시트와 캘린더 연동 — 두 주소 모두 이 기기의 localStorage 에만 저장한다 -->
-      <div class="psec">📊 시트와 캘린더 연동</div>
-      <div class="pssub">📊 오늘의 공부 시트 <span class="pbadge" id="sheetBadge">미연결</span></div>
-      <input class="ptext" id="sheetIdInput" type="text" inputmode="url" autocomplete="off" spellcheck="false"
-             placeholder="구글 시트 주소(https://docs.google.com/spreadsheets/d/…) 또는 시트 ID" aria-label="오늘의 공부 시트 주소 또는 ID">
-      <div class="pgrid" style="margin-top:6px">
-        <button class="pbtn" id="sheetSave" type="button">저장</button>
-        <button class="pbtn" id="sheetClear" type="button">해제</button>
-        <a class="pbtn wide" id="sheetOpenLink" target="_blank" rel="noopener" style="display:none">📊 오늘의 공부 시트 열기 ↗</a>
+      <div class="setcard">
+        <div class="psec first">📊 시트와 캘린더 연동</div>
+        <div class="pssub">📊 오늘의 공부 시트 <span class="pbadge" id="sheetBadge">미연결</span></div>
+        <input class="ptext" id="sheetIdInput" type="text" inputmode="url" autocomplete="off" spellcheck="false"
+               placeholder="구글 시트 주소(https://docs.google.com/spreadsheets/d/…) 또는 시트 ID" aria-label="오늘의 공부 시트 주소 또는 ID">
+        <div class="pgrid" style="margin-top:6px">
+          <button class="pbtn" id="sheetSave" type="button">저장</button>
+          <button class="pbtn" id="sheetClear" type="button">해제</button>
+          <a class="pbtn wide" id="sheetOpenLink" target="_blank" rel="noopener" style="display:none">📊 오늘의 공부 시트 열기 ↗</a>
+        </div>
+        <span class="phint" id="sheetState">시트 주소나 ID를 붙여넣고 [저장]을 누르면 이 기기에만 저장돼요</span>
+        <div class="pssub">📅 루카 구글 캘린더 <span class="pbadge" id="calBadge">미연결</span></div>
+        <input class="ptext" id="calUrlInput" type="text" inputmode="url" autocomplete="off" spellcheck="false"
+               placeholder="https://script.google.com/macros/s/…/exec" aria-label="루카 구글 캘린더 연동 주소">
+        <div class="pgrid" style="margin-top:6px">
+          <button class="pbtn" id="calSave" type="button">저장</button>
+          <button class="pbtn" id="calTest" type="button">연결 테스트</button>
+          <button class="pbtn wide" id="calClear" type="button">해제</button>
+        </div>
+        <span class="phint" id="calState">주소를 붙여넣고 [저장]을 누르면 이 기기에만 저장돼요</span>
       </div>
-      <span class="phint" id="sheetState">시트 주소나 ID를 붙여넣고 [저장]을 누르면 이 기기에만 저장돼요.</span>
-      <!-- v90 — 📅 부모님 구글 캘린더(Apps Script 웹앱) 주소. 이 기기의 localStorage 에만 저장한다. -->
-      <div class="pssub">📅 루카 구글 캘린더 <span class="pbadge" id="calBadge">미연결</span></div>
-      <input class="ptext" id="calUrlInput" type="text" inputmode="url" autocomplete="off" spellcheck="false"
-             placeholder="https://script.google.com/macros/s/…/exec" aria-label="루카 구글 캘린더 연동 주소">
-      <div class="pgrid" style="margin-top:6px">
-        <button class="pbtn" id="calSave" type="button">저장</button>
-        <button class="pbtn" id="calTest" type="button">연결 테스트</button>
-        <button class="pbtn wide" id="calClear" type="button">해제</button>
+
+      <div class="setcard soft">
+        <div class="psec first">📱 앱 버전 <span class="pbadge" id="appVerBadge">v3.7.1</span></div>
+        <span class="phint">1.x 루틴 → 2.x 웹앱·도감 → 3.x 시간표·타이머·자는 몬스터볼·드라이브 백업</span>
       </div>
-      <span class="phint" id="calState">주소를 붙여넣고 [저장]을 누르면 이 기기에만 저장돼요.</span>
 
-      <div class="psec">📱 앱 버전 <span class="pbadge" id="appVerBadge">v3.7.0</span></div>
-      <span class="phint">1.x 루틴 → 2.x 웹앱·도감 → 3.x 시간표·타이머·자는 몬스터볼·드라이브 백업</span>
-
-      <div class="psec">위험</div>
-      <div class="pgrid"><button class="pbtn warn wide" id="resetAll">🗑 전체 초기화</button></div>
+      <div class="setcard warnzone">
+        <div class="psec first">⚠️ 위험</div>
+        <div class="pgrid"><button class="pbtn warn wide" id="resetAll">🗑 전체 초기화</button></div>
+      </div>
     </div>
   </div>
 </div>
@@ -12715,7 +12765,7 @@ function switchPanelTab(name, opts){
   if(name === 'say'){ renderAffirmSettings(); renderMissionSettings(); }
   if(name === 'time'){ renderPanelStatus(); renderPanelMode(); renderEarlyState(); renderCalSettings(); }
   if(name === 'reward'){ renderFruitSettings(); renderBoostSettings(); }   // 🍎 v48 · v3.7.0 — 열 때마다 지금 보유량으로 맞춘다
-  if(name === 'data'){ renderCalSettings(); renderDriveSettings(); if(driveUrl()) driveAskStatus(false); }   // 📅 v90 캘린더 연결 상태 · ☁️ v101 드라이브 백업 상태
+  if(name === 'data'){ renderCalSettings(); renderDriveSettings(); if(driveUrl()) driveAskStatus(false); renderLockSettings(); fillLockPinField(); }   // 📅 v90 캘린더 연결 상태 · ☁️ v101 드라이브 백업 상태 · 🔐 v3.7.1 등록된 비번을 숫자로 보여 준다
   const body = document.getElementById('setBody');
   if(body && !(opts && opts.silent)) body.scrollTop = 0;
 }
@@ -13333,8 +13383,9 @@ function saveLockPin(){
   state.lockPin = v;
   if(state.lockType === 'pattern') state.lockType = 'both';   // 패턴만 쓰다가 비번도 정했다면 둘 다
   save();
-  if(inp) inp.value = '';
+  if(inp) inp.value = v;            // v3.7.1 — 바꿈 번호가 그대로 보이게 남겨 둔다(확인용)
   renderLockSettings();
+  syncLockPinReveal();
   toast('🔢 4자리 비번을 저장했어요');
 }
 const lockPinInputEl = document.getElementById('lockPinInput');
@@ -13352,6 +13403,7 @@ document.getElementById('lockPinClear').addEventListener('click', ()=>{
   state.lockPin = null;
   if(state.lockType === 'both') state.lockType = localLockPattern() ? 'pattern' : 'pin';
   save(); renderLockSettings();
+  { const inp = document.getElementById('lockPinInput'); if(inp) inp.value = ''; }   // v3.7.1 — 지운 비번은 칸에서도 비운다
   toast('4자리 비번을 지웠어요');
 });
 /* 〰️ 패턴 등록 — 열 때마다 처음부터(두 번 그리기) */
@@ -13413,7 +13465,31 @@ document.getElementById('lockPatClear').addEventListener('click', ()=>{
   toast('〰️ 패턴을 지웠어요');
 });
 renderLockSettings();
-/* 오늘 모드 — 설정 안에서도 부모가 바로 바꿀 수 있다 (이미 비밀번호를 통과한 창) */
+/* v3.7.1 — 🔢 비번 확인용: 등록된 4자리를 숫자로 보여 주고, 🕶 버튼으로 가린다(학급일지와 같은 방식) */
+function syncLockPinReveal(){
+  const inp = document.getElementById('lockPinInput'), eye = document.getElementById('lockPinEye');
+  if(!inp || !eye) return;
+  const hidden = inp.type === 'password';
+  eye.textContent = hidden ? '👀 보기' : '🕶 숨김';
+  eye.setAttribute('aria-pressed', hidden ? 'false' : 'true');
+  const t = hidden ? '비밀번호 보기' : '비밀번호 숨기기';
+  eye.title = t; eye.setAttribute('aria-label', t);
+}
+function fillLockPinField(){
+  const inp = document.getElementById('lockPinInput');
+  if(!inp) return;
+  inp.value = localLockPin() || '';
+  syncLockPinReveal();
+}
+const lockPinEyeEl = document.getElementById('lockPinEye');
+if(lockPinEyeEl) lockPinEyeEl.addEventListener('click', ()=>{
+  const inp = document.getElementById('lockPinInput');
+  if(!inp) return;
+  inp.type = (inp.type === 'password') ? 'text' : 'password';
+  syncLockPinReveal();
+  if(inp.type === 'text') inp.focus({ preventScroll: true });
+});
+syncLockPinReveal();
 panel.querySelectorAll('[data-set-mode]').forEach(b=>{
   b.addEventListener('click', ()=>{
     const id = b.dataset.setMode;
@@ -13516,10 +13592,18 @@ document.getElementById('resetTasks').addEventListener('click', parentOnly(()=>{
   renderStudy(); renderDex(); renderWild();
   toast(returned ? `오늘 할 일·경험치·포켓몬 ${returned}마리를 리셋했어요` : '오늘 할 일과 경험치를 리셋했어요');
 }));
-document.getElementById('testXp').addEventListener('click', parentOnly(()=>{
+/* v3.7.1 — ⚡ 경험치 +50 / −50 (설정 > 🎁 보상·도감 · 예전 테스트 탭에서 옮김) */
+document.getElementById('xpPlus').addEventListener('click', parentOnly(()=>{
   rollXpDay();
-  state.xp += 50; save(); renderWild(); toast('🧪 테스트 경험치 +50!');
+  state.xp += 50; save(); renderWild(); toast('⚡ 경험치 +50!');
   maybeCatch();
+}));
+document.getElementById('xpMinus').addEventListener('click', parentOnly(()=>{
+  rollXpDay();
+  if(!(state.xp > 0)){ sad(); toast('⚡ 빼 줄 경험치가 없어요'); return; }
+  const before = state.xp;
+  state.xp = Math.max(0, state.xp - 50); save(); renderWild();
+  toast(`⚡ 경험치 −50 (${before} → ${state.xp})`);
 }));
 /* v3.7.0 — 🎁 보상 조정: ⚡ 강화 XP · 🎟 강화권도 과일처럼 +1 / −1 (핸들러는 아래 parentBoostStep) */
 document.getElementById('boostXpPlus').addEventListener('click', parentOnly(()=> parentBoostStep('xp', +1)));
@@ -13552,8 +13636,42 @@ function registerTestPokemon(n){
   toast(`🔴 테스트 포켓몬 ${names.length}마리 등록: ${names.join(', ')}`);
   return names;
 }
-document.getElementById('testPoke1').addEventListener('click', parentOnly(()=> registerTestPokemon(1)));
-document.getElementById('testPoke3').addEventListener('click', parentOnly(()=> registerTestPokemon(3)));
+/* v3.7.1 — 🔴 도감 포켓몬 −1: 마지막에 등록한 포켓몬을 1마리 뺸다.
+   잡은 횟수(count)가 남아 있으면 횟수만 줄고, 0이 되면 도감에서 지운다(파트너였으면 이전 파트너로). */
+function removeOneDexPokemon(){
+  const ids = Object.keys(state.caught || {}).filter(id => state.caught[id]);
+  if(!ids.length){ sad(); toast('🔴 도감이 비어 있어 뺄 포켓몬이 없어요'); return null; }
+  /* 잡은 날(caughtAt)이 가장 늦은 것 → 같은 날이면 번호가 큰 것 */
+  const at = id => String(state.caughtAt[id] || '');
+  let pick = ids[0];
+  for(const id of ids){
+    const a = at(id), b = at(pick);
+    if(a > b || (a === b && Number(id) > Number(pick))) pick = id;
+  }
+  const numId = Number(pick);
+  const rec = state.caught[pick];
+  rec.count = Math.max(0, (rec.count || 1) - 1);
+  if(rec.count <= 0){
+    delete state.caught[pick];
+    delete state.caughtAt[pick];
+    /* 파트너를 뺐으면 — 이전 파트너가 아직 도감에 있으면 그쪽으로 */
+    if(state.partnerId === numId){
+      const prev = state.partnerPrev;
+      state.partnerId = (Number.isInteger(prev) && prev !== numId && state.caught[prev]) ? prev : null;
+      state.partnerPrev = null;
+    }
+    /* v100 — 30마리 아래로 내려가면 '30마리째 도달 날'도 지운다 */
+    if(state.dex30Day && caughtCount() < 30) state.dex30Day = '';
+  }
+  const i = DEX.findIndex(p => p.id === numId);
+  if(i >= 0) state.wildIndex = i;          // 다음 목표를 그 포켓몬으로 → 다시 잡을 수 있게
+  normalizeWild(); save(); renderWild(); renderDex();
+  const pk = DEX_BY_ID[numId];
+  toast(`🔴 ${pk ? pk.name : '포켓몬'} 1마리 뺐어요 — 도감 ${caughtCount()}종`);
+  return pk || null;
+}
+document.getElementById('dexPlus').addEventListener('click', parentOnly(()=> registerTestPokemon(1)));
+document.getElementById('dexMinus').addEventListener('click', parentOnly(removeOneDexPokemon));
 /* v45 — 🧪 테스트 탭: 루틴별 대화 횟수를 지금 처음으로 (설정창은 닫지 않는다) */
 document.getElementById('testCheerReset').addEventListener('click', parentOnly(()=> resetPartnerCheer()));
 /* v67 — 🌙 9시 잘 준비 팝업 테스트 (엄마·아빠가 저녁에 미리 보기) */
