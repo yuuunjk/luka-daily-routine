@@ -4388,6 +4388,32 @@
 
 /* placeholder tone */
 input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !important;}
+
+  /* ===== 폰 폭(600px 이하)에서 가로로 넘치지 않게 =====
+     태블릿(768 이상) 화면은 이 규칙의 영향을 받지 않는다.
+     원래 헤더는 [시계 | 파트너·다음 목표·강화 XP | 날씨] 를 한 줄에 두고, 진행 띠도
+     [모드 칩 | 남은 시간 | 시간 바] 를 한 줄에 두어 폰 폭(360~560)에서는 602px 까지
+     넓어져 오른쪽이 잘리고 페이지가 가로로 스크롤됐다(12-05 확인).
+     폰에서는 ①탭 줄과 소리·ON·설정을 두 줄로, ②시계 → 카드 → 날씨를 세로로,
+     ③진행 띠는 모드 칩을 윗줄로 올려 남은 시간·시간 바만 한 줄에 둔다. */
+  @media (max-width:600px){
+    header.sky .topstrip{flex-wrap:wrap; row-gap:.35em;}
+    header.sky .topstrip .tabs{flex:1 1 100%; overflow-x:auto; scrollbar-width:none;}
+    header.sky .topstrip .tabs::-webkit-scrollbar{display:none;}
+    header.sky .topstrip .spacer{display:none;}
+    header.sky .topstrip .soundbtn{margin-left:auto;}
+
+    header.sky .sky-body{flex-wrap:wrap; align-items:flex-start; row-gap:.4em;}
+    header.sky .clockbox{flex:1 1 100%;}
+    header.sky .hxp{flex:1 1 100%; max-width:none; margin-left:0; min-width:0;
+      grid-template-columns:minmax(0,8em) minmax(0,1fr);}
+    header.sky .wxcol,header.sky .wxcol.has-sched{flex:1 1 100%; max-width:none;}
+
+    .strip{flex-wrap:wrap; gap:6px 10px; padding:6px 12px;}
+    .strip .mode-row{flex:1 1 100%; min-width:0;}
+    .strip .pblock{flex:1 1 auto; min-width:0; margin-right:0;}
+    .strip .pbar{flex:1 1 110px; min-width:0;}
+  }
 </style>
 <!-- ===== App icon · 홈 화면 메타 (포켓몬 컨셉) ===== -->
 <link rel="icon" type="image/png" sizes="512x512" href="app-icon-512.png">
