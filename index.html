@@ -4,6 +4,20 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>LUKA DAILY ROUTINE</title>
+<!-- v3.9.1 — ⏳ 원격 윤박사 타임머신 (부모용 루틴 확인 앱 routine-check v1.1.0 과 짝)
+     (사용자 요청 2026-12-06 "아이가 직접하게 이전루틴도전을 켜줄 수 있냐는 거야" · 라이브 배포본)
+     · 엄마가 밖에서 routine-check 의 [⏳ 이 날 윤박사 타임머신 열어주기] 를 누르면,
+       그 신호가 드라이브 백업 폴더의 **예약 날짜 파일**(luka-backup-2099-12-31.json)에 담긴다.
+       (스크립트를 새로 붙여 넣지 않아도 되게 이미 있는 backupSave·backupGet 만 쓴다.
+        예약 날짜 파일은 driveNormFile 이 걸러 내므로 백업 목록·최근 백업·복원 어디에도 나오지 않는다.)
+     · 태블릿은 앱을 켤 때 · 다른 앱에서 돌아올 때 30초에 한 번만 신호를 본다.
+       자는 시간(휴식 화면 밤·새벽)과 앱 OFF(잠금) 때는 보지 않는다.
+     · 신호가 있으면 ⏰ 안내 팝업 → [⏳ 지금 도전하기] 로 **부모 비번 없이** 그 날짜 타임머신이 열린다.
+       - 오늘 날짜 → 지금 쓰는 🕘 지난 모험 도전(pastKey) 그대로 (경험치·보상 규칙도 그대로)
+       - 지난 날짜 → 지난날 타임머신 화면(#rtmDayOv) — 그날 기록에 체크·시각을 그대로 남긴다(경험치는 주지 않는다)
+     · [지금 도전하기] 를 누르면 신호를 지우고, 못 지운 경우에도 이 기기에 마지막으로 연 신호를 남겨
+       같은 신호가 두 번 뜨지 않게 한다.
+     · 아이 화면의 다른 부분(루틴·공부·도감·소리)은 v3.9.0 그대로다. -->
 <!-- v3.9.0 — ⏱️ 루틴·공부·보너스 항목 클릭 시각 기록 + 항목을 누를 때마다 조용한 드라이브 백업
      (사용자 요청 2026-12-06 "루틴앱 클릭시각·백그라운드 백업" · 라이브 배포본)
      · ① 클릭 시각 — 루틴 항목을 체크하면 그 순간의 HH:MM 을 state.days[날짜].slotTimes[모드:루틴][칸] 에 적고,
@@ -4467,6 +4481,73 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
     .strip .pblock{flex:1 1 auto; min-width:0; margin-right:0;}
     .strip .pbar{flex:1 1 110px; min-width:0;}
   }
+
+  /* ===== v3.9.1 — ⏳ 원격 타임머신: 안내 팝업 · 지난날 타임머신 화면 ===== */
+  .rtmov .rtmcard{
+    background:#fffdf7;border-radius:26px;box-shadow:0 12px 40px rgba(0,0,0,.3);
+    padding:22px 26px 20px;text-align:center;max-width:560px;width:min(560px,92vw);
+    animation:pop .4s cubic-bezier(.3,1.5,.6,1);
+  }
+  .rtmcard .ric{font-size:44px;line-height:1;margin-bottom:2px;}
+  .rtmcard h3{margin:2px 0 8px;font-size:23px;font-weight:900;color:#7a5b00;line-height:1.32;letter-spacing:-.02em;}
+  .rtmcard p{margin:0 0 12px;font-weight:800;color:var(--ink2);font-size:14.5px;line-height:1.5;}
+  .rtmcard .rd{display:inline-block;background:#fff6d9;border:2px solid #f2c53d;border-radius:14px;
+    padding:6px 14px;font-weight:900;color:#7a5b00;font-size:15px;margin-bottom:14px;}
+  .rtmcard .rb{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+  .rtmcard .rbtn{border:none;border-radius:999px;padding:12px 22px;font-weight:900;font-size:16px;cursor:pointer;
+    box-shadow:var(--shadow);font-family:inherit;min-height:46px;}
+  .rtmcard .rbtn.go{background:linear-gradient(180deg,#ffd94d 0%,#ffc21a 100%);color:#6b4e00;}
+  .rtmcard .rbtn.later{background:#efece2;color:#7d7264;box-shadow:none;}
+  @media (max-width:520px){
+    .rtmcard{padding:18px 16px 16px;}
+    .rtmcard h3{font-size:19px;}
+    .rtmcard p{font-size:13px;}
+    .rtmcard .rbtn{flex:1 1 100%;font-size:15px;}
+  }
+
+  .tmdov{background:rgba(38,44,72,.6);}
+  .tmd{
+    width:min(1180px,96vw);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;
+    background:linear-gradient(180deg,#f3eeff 0%,#fbf6ea 26%,#fffdf7 100%);
+    border-radius:24px;box-shadow:0 18px 50px rgba(20,20,50,.4);padding:14px 18px 12px;
+    animation:pop .35s cubic-bezier(.3,1.5,.6,1);
+  }
+  .tmd-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:0 0 auto;}
+  .tmd-k{font-size:14px;font-weight:900;color:#4a3590;white-space:nowrap;}
+  .tmd-d{font-size:15px;font-weight:900;color:#2f2350;background:#fff;border-radius:999px;padding:2px 12px;
+    box-shadow:inset 0 0 0 2px #e7e1f7;}
+  .tmd-x{margin-left:auto;border:0;border-radius:999px;cursor:pointer;font-family:inherit;
+    background:linear-gradient(180deg,#9a86e0 0%,#6f55c9 100%);color:#fff;font-weight:900;font-size:13.5px;
+    padding:9px 16px;box-shadow:0 3px 0 #54409e;min-height:38px;}
+  .tmd-x:active{transform:translateY(2px);box-shadow:0 1px 0 #54409e;}
+  .tmd-sub{margin:8px 0 10px;font-size:13px;font-weight:800;color:#7b6aa3;flex:0 0 auto;}
+  .tmd-body{flex:1 1 auto;min-height:0;overflow:auto;padding:2px 2px 6px;}
+  .rtm-sec + .rtm-sec{margin-top:12px;}
+  .rtm-sec-h{display:flex;align-items:center;gap:7px;margin:0 2px 7px;}
+  .rtm-sec-h .e{font-size:16px;}
+  .rtm-sec-h b{font-size:14.5px;font-weight:900;color:#4a3b2a;}
+  .rtm-sec-h .c{margin-left:auto;font-size:12.5px;font-weight:900;color:#7a6a52;}
+  .rtm-sec-h .c b{color:#3f6b2e;font-size:14px;}
+  .rtm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:9px;}
+  .rtm-grid .card{min-height:132px;padding:30px 7px 7px;}
+  .rtm-grid .card .num{width:22px;height:22px;font-size:12px;left:7px;top:5px;}
+  .rtm-grid .card .checkmark{font-size:26px;right:6px;top:4px;}
+  .rtm-grid .card .tname{font-size:12.5px;padding-top:3px;}
+  .rtm-grid .card .tname .stamp{font-size:.58em;padding:.14em .34em;}
+  .rtm-grid .card .emoji-fallback{font-size:38px;}
+  .tmd-foot{flex:0 0 auto;margin-top:10px;padding-top:8px;border-top:1px solid #e7e1d3;
+    font-size:12.5px;font-weight:900;color:#7a6a52;text-align:right;}
+  .rtm-empty{padding:30px 10px;text-align:center;font-weight:800;color:#8a7a66;}
+  @media (max-width:520px){
+    .tmd{padding:12px 12px 10px;border-radius:20px;width:calc(100vw - 10px);max-width:calc(100vw - 10px);
+      max-height:calc(100dvh - 10px);}
+    .rtm-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+    .rtm-grid .card{min-height:112px;}
+    .tmd-k{font-size:12.5px;}
+    .tmd-d{font-size:13.5px;order:3;flex:1 1 100%;text-align:center;margin-top:2px;}
+    .tmd-x{font-size:12.5px;padding:8px 12px;}
+    .tmd-sub{font-size:12px;}
+  }
 </style>
 <!-- ===== App icon · 홈 화면 메타 (포켓몬 컨셉) ===== -->
 <link rel="icon" type="image/png" sizes="512x512" href="app-icon-512.png">
@@ -5011,6 +5092,33 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
     <p class="ktx" id="dnTitle">아침 루틴 완료!</p>
     <p class="ksub" id="dnSub">경험치 +50 챙겼어요!</p>
     <div class="kb one"><button class="kbtn yes" id="dnOk" type="button">좋아!</button></div>
+  </div>
+</div>
+
+<!-- v3.9.1 — ⏰ 엄마가 열어 준 윤박사 타임머신 안내 (부모 비번 없이 들어간다) -->
+<div class="overlay rtmov" id="rtmAskOv" aria-hidden="true">
+  <div class="rtmcard" role="dialog" aria-modal="true" aria-labelledby="rtmAskTitle">
+    <div class="ric" aria-hidden="true">⏳</div>
+    <h3 id="rtmAskTitle">엄마가 윤박사 타임머신을 열어 줬어요!</h3>
+    <p id="rtmAskSub">지금 바로 지난 루틴에 도전할 수 있어요 — 부모 비번은 필요 없어요!</p>
+    <div class="rb">
+      <button class="rbtn go" id="rtmAskGo" type="button">⏳ 지금 도전하기</button>
+      <button class="rbtn later" id="rtmAskLater" type="button">조금 뒤에 할게요</button>
+    </div>
+  </div>
+</div>
+
+<!-- v3.9.1 — 🕘 지난날 윤박사 타임머신 화면 (엄마가 열어 준 날짜를 그날 기록에 그대로 다시 채운다) -->
+<div class="overlay tmdov" id="rtmDayOv" aria-hidden="true">
+  <div class="tmd" role="dialog" aria-modal="true" aria-labelledby="rtmDayTitle">
+    <div class="tmd-top">
+      <span class="tmd-k">🔬 윤박사님의 타임머신 오픈!</span>
+      <b class="tmd-d" id="rtmDayTitle">12월 4일</b>
+      <button class="tmd-x" id="rtmDayClose" type="button">↩ 돌아가기</button>
+    </div>
+    <p class="tmd-sub" id="rtmDaySub">그날 남은 항목을 마저 체크해 보자!</p>
+    <div class="tmd-body" id="rtmDayBody"></div>
+    <div class="tmd-foot" id="rtmDayFoot"></div>
   </div>
 </div>
 
@@ -5705,7 +5813,7 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
       </div>
 
       <div class="setcard soft">
-        <div class="psec first">📱 앱 버전 <span class="pbadge" id="appVerBadge">v3.9.0</span></div>
+        <div class="psec first">📱 앱 버전 <span class="pbadge" id="appVerBadge">v3.9.1</span></div>
         <span class="phint">1.x 루틴 → 2.x 웹앱·도감 → 3.x 시간표·타이머·자는 몬스터볼·드라이브 백업</span>
       </div>
 
@@ -5730,8 +5838,8 @@ let TOTAL_MIN = DEPART - WAKE;
    등교 오후루틴은 **수요일에만** 16:00~18:00 로 짧아지므로 모드 표(ROUTINES)를 만들 때도 오늘 요일(getNow)을 본다
    → buildRoutineTable() 첫 호출보다 먼저 선언해 둔다. todayKey() 도 초기 로드에서 이 값을 쓴다(v99). */
 let simOffsetMs = 0;
-/* v3.9.0 — 앱 버전. 부모 설정의 📱 앱 버전 배지도 이 값으로 채운다. */
-const APP_VERSION = 'v3.9.0';
+/* v3.9.1 — 앱 버전. 부모 설정의 📱 앱 버전 배지도 이 값으로 채운다. */
+const APP_VERSION = 'v3.9.1';
 (function(){ const b = document.getElementById('appVerBadge'); if(b) b.textContent = APP_VERSION; })();
 
 const TASKS = [
@@ -14429,6 +14537,9 @@ document.getElementById('restoreFile').addEventListener('change', e=>{
      그대로 탄다. 캘린더·시트 연동 주소는 state 가 아니므로 백업에 담기지 않는다.
    ========================================================= */
 const DRIVE_FOLDER = 'LUKA_루틴_백업';
+/* v3.9.1 — ⏳ 원격 타임머신 신호를 담는 예약 날짜. 백업 파일과 같은 통로(backupSave·backupGet)를
+   쓰되, 목록·최근 백업·복원에는 절대 나오지 않게 driveNormFile 이 걸러 낸다. */
+const DRIVE_SIGNAL_DAY = '2099-12-31';
 const DRIVE_KEEP_DAYS = 30;                 // 스크립트가 이보다 오래된 파일을 지운다
 const DRIVE_QUEUE_MAX = 3;                  // 못 보낸 날짜는 최대 3일치만 들고 있는다
 const DRIVE_MAX_BYTES = 900 * 1024;         // 너무 큰 백업은 보내지 않는다(스크립트 상한과 같은 선)
@@ -14652,6 +14763,7 @@ function driveNormFile(f){
   let day = String(f.day || '');
   if(!day){ const m = name.match(/(\d{4})-(\d{2})-(\d{2})/); if(m) day = `${m[1]}-${m[2]}-${m[3]}`; }
   if(!day) return null;
+  if(day === DRIVE_SIGNAL_DAY) return null;    /* v3.9.1 — 원격 타임머신 신호 파일은 목록에 내보이지 않는다 */
   const at = f.modified ? Date.parse(f.modified) : (f.at != null ? Number(f.at) : 0);
   return { day, name: name || driveName(day), size: Number(f.size) || 0,
            modified: f.modified || '', at: isFinite(at) ? at : 0 };
@@ -14924,6 +15036,329 @@ document.addEventListener('visibilitychange', ()=>{
 });
 window.addEventListener('pagehide', ()=>{ driveTouchFlush(); driveFlushNow(); });       // v103-2 · v3.9.0
 document.addEventListener('freeze', ()=>{ driveTouchFlush(); driveFlushNow(); });     // v103-2 · v3.9.0
+
+/* =========================================================
+   v3.9.1 — ⏳ 원격 윤박사 타임머신 (부모용 routine-check → 태블릿)
+   ---------------------------------------------------------
+   · 신호는 드라이브 백업과 같은 통로를 쓴다.
+       GET  backupGet&day=2099-12-31 (JSONP)  → { state:{ targetDay, mode, routines, requestedAt } }
+       POST backupSave&day=2099-12-31         → 지우기({ cleared:true }) 도 같은 길
+   · 앱을 켤 때 · 다른 앱에서 돌아올 때 30초에 한 번만 본다. 자는 시간·앱 OFF 때는 보지 않는다.
+   · [⏳ 지금 도전하기] → 부모 비번 없이 그 날짜 타임머신.
+       오늘  → 지난 모험 도전(pastKey) 그대로
+       지난날 → #rtmDayOv 화면에서 그날 기록에 체크·시각을 남긴다(경험치는 주지 않는다)
+   ========================================================= */
+const RTM_SEEN_KEY = 'lukaRemoteTm.seen.v1';
+const RTM_POLL_MS = 30 * 1000;
+const RTM_SNOOZE_MS = 20 * 60 * 1000;
+const RTM_MAX_AGE_DAYS = 32;                 // 너무 오래된 날짜 신호는 무시한다
+let rtmSig = null;                           // 지금 떠 있는 신호
+let rtmLastAt = 0;                           // 마지막으로 신호를 본 시각 (30초 스로틀)
+let rtmBusy = false;
+let rtmSnoozeUntil = 0;
+let rtmDayOn = null;                         // { iso, key, mode, keys, doneOnce } — 지난날 타임머신 화면
+
+function rtmPad2(n){ return (n < 10 ? '0' : '') + n; }
+function rtmIsoOf(d){ d = d || getNow(); return `${d.getFullYear()}-${rtmPad2(d.getMonth()+1)}-${rtmPad2(d.getDate())}`; }
+function rtmAppKey(iso){
+  const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? `${Number(m[1])}-${Number(m[2])}-${Number(m[3])}` : '';
+}
+function rtmKo(iso){
+  const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if(!m) return '';
+  return `${Number(m[2])}월 ${Number(m[3])}일`;
+}
+function rtmKoLong(key){
+  const m = String(key || '').match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if(!m) return '';
+  const d = new Date(Number(m[1]), Number(m[2])-1, Number(m[3]), 12);
+  const wd = ['일','월','화','수','목','금','토'][d.getDay()];
+  return `${Number(m[2])}월 ${Number(m[3])}일 (${wd})`;
+}
+function rtmDayDiff(key){                    // 오늘 − 그날 (일). 0 = 오늘
+  const m = String(key || '').match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if(!m) return 9999;
+  const a = new Date(Number(m[1]), Number(m[2])-1, Number(m[3]), 12);
+  const n = getNow();
+  const b = new Date(n.getFullYear(), n.getMonth(), n.getDate(), 12);
+  return Math.round((b - a) / 86400000);
+}
+function rtmSeen(){ try{ return String(localStorage.getItem(RTM_SEEN_KEY) || ''); }catch(e){ return ''; } }
+function rtmRemember(sig){ try{ localStorage.setItem(RTM_SEEN_KEY, String(sig || '')); }catch(e){} }
+/* 신호 읽기 — 없거나 비었으면 cb(null) */
+function rtmFetch(cb){
+  if(!driveUrl()){ cb(null, 'off'); return; }
+  driveJsonp({ action:'backupGet', day:DRIVE_SIGNAL_DAY }, (ok, res, err) => {
+    if(!ok || !res || res.ok === false){ cb(null, ok ? String((res && res.error) || 'none') : (err || 'net')); return; }
+    const data = res.data || {};
+    const st = (data.state && typeof data.state === 'object') ? data.state : null;
+    if(!st || st.cleared || !st.targetDay){ cb(null, 'none'); return; }
+    const iso = String(st.targetDay);
+    const key = rtmAppKey(iso);
+    if(!key){ cb(null, 'none'); return; }
+    const diff = rtmDayDiff(key);
+    if(!(diff >= 0 && diff <= RTM_MAX_AGE_DAYS)){ cb(null, 'old'); return; }
+    cb({ iso, key, mode: String(st.mode || ''),
+         routines: Array.isArray(st.routines) ? st.routines.filter(k => /^(morning|after|night)$/.test(k)).slice(0, 3) : [],
+         requestedAt: String(st.requestedAt || ''),
+         sig: iso + '|' + String(st.requestedAt || '') }, 'ok');
+  });
+}
+/* 신호 쓰기 (지우기 포함) — 백업 저장과 같은 no-cors POST, 응답은 읽지 않는다 */
+function rtmPost(state, cb){
+  if(!driveUrl()){ if(cb) cb(false); return; }
+  const body = JSON.stringify({ app:'luka-remote-tm', version:1, savedAt:new Date().toISOString(), state:state || null });
+  let done = false;
+  const fin = ok => { if(done) return; done = true; if(cb) cb(ok); };
+  try{
+    const url = calEndpoint({ action:'backupSave', day:DRIVE_SIGNAL_DAY, _:Date.now() });
+    const r = fetch(url, { method:'POST', mode:'no-cors', cache:'no-store', keepalive:true,
+                           headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body });
+    if(r && typeof r.then === 'function') r.then(() => fin(true)).catch(() => fin(false));
+    else fin(true);
+  }catch(e){ fin(false); }
+}
+/* 자는 시간(휴식 화면 밤·새벽)에는 신호를 보지 않는다 */
+function rtmAwake(){
+  try{
+    if(typeof restPlan !== 'function') return false;
+    return restPlan().band === 'day';
+  }catch(e){ return false; }
+}
+/* 아이 화면에 다른 창이 떠 있으면 겹치지 않게 다음 기회로 미룬다 */
+function rtmBlocked(){
+  const ids = ['rtmAskOv','rtmDayOv','nightAsk','wxBrief','goalPop','partnerOverlay','pokeOverlay',
+               'askDone','doneCard','catchOverlay','btOverlay','pinOverlay','patSetupOverlay','pomoOv',
+               'schedPop','drivePop','battleStudyGate','battleClosedGate'];
+  for(const id of ids){
+    const el = document.getElementById(id);
+    if(el && el.classList.contains('show')) return true;
+  }
+  return false;
+}
+function rtmCheck(force){
+  if(rtmBusy || !driveUrl() || !appOn()) return;
+  if(!rtmAwake()) return;                    // 자는 시간 — 확인도 하지 않는다
+  if(rtmBlocked()) return;                   // 다른 창이 떠 있음 — 다음 기회에
+  if(document.hidden) return;
+  const now = Date.now();
+  if(now < rtmSnoozeUntil) return;
+  if(!force && now - rtmLastAt < RTM_POLL_MS) return;
+  rtmLastAt = now;
+  rtmBusy = true;
+  rtmFetch((sig) => {
+    rtmBusy = false;
+    if(!sig) return;
+    if(rtmSeen() === sig.sig) return;        // 이미 연 신호 — 지우기 실패로 남아 있어도 다시 묻지 않는다
+    rtmSig = sig;
+    rtmShowAsk();
+  });
+}
+function rtmShown(id){ const el = document.getElementById(id); return !!(el && el.classList.contains('show')); }
+function rtmShowAsk(){
+  const ov = document.getElementById('rtmAskOv');
+  if(!ov || !rtmSig) return;
+  const isToday = (rtmSig.key === todayKey());
+  const t = document.getElementById('rtmAskTitle');
+  const p = document.getElementById('rtmAskSub');
+  if(t) t.textContent = `⏰ 엄마가 ${rtmKo(rtmSig.iso)} 윤박사 타임머신을 열어 줬어요!`;
+  if(p) p.textContent = isToday
+    ? '지금 바로 지난 루틴에 도전할 수 있어요 — 부모 비번은 필요 없어요!'
+    : `${rtmKo(rtmSig.iso)} 루틴을 지금 다시 해 볼 수 있어요 — 부모 비번은 필요 없어요!`;
+  ov.classList.add('show');
+  ov.setAttribute('aria-hidden', 'false');
+  blip();
+}
+function rtmHideAsk(){
+  const ov = document.getElementById('rtmAskOv');
+  if(ov){ ov.classList.remove('show'); ov.setAttribute('aria-hidden', 'true'); }
+}
+function rtmLater(){
+  rtmHideAsk();
+  rtmSnoozeUntil = Date.now() + RTM_SNOOZE_MS;
+  toast('⏳ 엄마가 열어 준 타임머신은 그대로 있어요');
+}
+function rtmAccept(){
+  const sig = rtmSig;
+  if(!sig) return;
+  rtmHideAsk();
+  rtmRemember(sig.sig);                      // 못 지워도 같은 신호가 다시 뜨지 않게
+  rtmPost({ cleared:true, clearedAt:new Date().toISOString(), wasTargetDay:sig.iso }, null);
+  rtmSig = null;
+  rtmLastAt = Date.now();
+  if(sig.key === todayKey()) rtmOpenToday(sig);
+  else rtmOpenDay(sig);
+}
+/* 오늘 — 지금 쓰는 🕘 지난 모험 도전 그대로 (부모 비번만 건너뛴다) */
+function rtmOpenToday(sig){
+  const order = (sig.routines.length ? sig.routines : ['morning','after','night']);
+  let key = '';
+  for(const k of order){
+    const R = ROUTINES[k];
+    if(R && R.tasks && R.tasks.length){ key = k; break; }
+  }
+  if(!key){ key = pastRoutineKey() || 'morning'; }
+  if(!ROUTINES[key] || !ROUTINES[key].tasks.length) key = 'morning';
+  if(!ROUTINES[key] || !ROUTINES[key].tasks.length){ sad(); toast('지금은 다시 열 모험이 없어요'); return; }
+  aheadKey = null;
+  if(!openPastAdventure(key)){ sad(); toast('지금은 다시 열 모험이 없어요'); }
+}
+/* 지난날 — 그날 기록을 그대로 다시 채우는 타임머신 화면 */
+function rtmGuessMode(key){
+  const d = state.days && state.days[key];
+  if(!d || !d.slots || typeof d.slots !== 'object') return '';
+  const tally = {};
+  Object.keys(d.slots).forEach(k => {
+    const m = String(k).split(':')[0];
+    if(MODE_DEFS[m]) tally[m] = (tally[m] || 0) + 1;
+  });
+  return Object.keys(tally).sort((a, b) => tally[b] - tally[a])[0] || '';
+}
+function rtmOpenDay(sig){
+  /* 모드는 태블릿에 남은 그날 기록의 슬롯을 먼저 믿는다(없을 때만 부모 앱이 본 모드) */
+  const mode = rtmGuessMode(sig.key) || (MODE_DEFS[sig.mode] ? sig.mode : '') || resolveTodayMode() || 'school';
+  const R0 = rtmRoutinesFor(mode);
+  let keys = (sig.routines && sig.routines.length ? sig.routines : []).filter(k => R0[k] && R0[k].tasks && R0[k].tasks.length);
+  if(!keys.length) keys = ['morning','after','night'].filter(k => R0[k] && R0[k].tasks && R0[k].tasks.length);
+  rtmDayOn = { iso: sig.iso, key: sig.key, mode, keys, doneOnce: false };
+  const ov = document.getElementById('rtmDayOv');
+  rtmRenderDay();
+  if(ov){ ov.classList.add('show'); ov.setAttribute('aria-hidden', 'false'); }
+  blip();
+  toast(`🔬 윤박사님의 타임머신 오픈! ${rtmKo(sig.iso)} 루틴`);
+}
+function rtmRoutinesFor(mode){
+  const M = MODE_DEFS[mode] || MODE_DEFS.school;
+  const PM = modeAfterTasks(M);
+  return {
+    morning: { key:'morning', emoji:M.emoji || '☀️',
+               label:(mode === 'holiday' ? '공휴일 아침 루틴' : (mode === 'afterschool' ? '방과후 아침 준비' : '아침 루틴')),
+               tasks:M.tasks || [] },
+    after: (M.afterTasks && PM) ? { key:'after', emoji:'🎒',
+               label:(mode === 'afterschool' ? '방과후 정리' : '오후 루틴'), tasks:PM } : null,
+    night: { key:'night', emoji:'🌙', label:'잘 준비', tasks:NIGHT_TASKS || [] }
+  };
+}
+function rtmDayRec(key){
+  if(!state.days) state.days = {};
+  if(!state.days[key]) state.days[key] = freshDay();
+  const d = state.days[key];
+  if(!d.slots || typeof d.slots !== 'object') d.slots = {};
+  if(!d.slotTimes || typeof d.slotTimes !== 'object') d.slotTimes = {};
+  return d;
+}
+function rtmSlotOf(key, routineKey, len){
+  const d = rtmDayRec(key);
+  const sk = rtmDayOn.mode + ':' + routineKey;
+  let s = d.slots[sk];
+  if(!s || !Array.isArray(s.tasks)) s = d.slots[sk] = { tasks:new Array(len).fill(false), claimed:false };
+  else if(s.tasks.length !== len){
+    const arr = new Array(len).fill(false);
+    for(let i = 0; i < Math.min(len, s.tasks.length); i++) arr[i] = !!s.tasks[i];
+    s.tasks = arr;
+  }
+  return s;
+}
+function rtmRenderDay(){
+  if(!rtmDayOn) return;
+  const body = document.getElementById('rtmDayBody');
+  if(!body) return;
+  const R = rtmRoutinesFor(rtmDayOn.mode);
+  const M = MODE_DEFS[rtmDayOn.mode] || MODE_DEFS.school;
+  const ttl = document.getElementById('rtmDayTitle');
+  if(ttl) ttl.textContent = `${rtmKoLong(rtmDayOn.key)} · ${M.label || M.name || ''}`;
+  let html = '', left = 0, total = 0, done = 0, sections = 0;
+  rtmDayOn.keys.forEach(rk => {
+    const R2 = R[rk];
+    if(!R2 || !R2.tasks || !R2.tasks.length) return;
+    sections++;
+    const s = rtmSlotOf(rtmDayOn.key, rk, R2.tasks.length);
+    const n = R2.tasks.length;
+    const dn = s.tasks.filter(Boolean).length;
+    total += n; done += dn; left += n - dn;
+    html += `<div class="rtm-sec">`
+      + `<div class="rtm-sec-h"><span class="e">${R2.emoji}</span><b>${R2.label}</b>`
+      + `<span class="c"><b>${dn}</b>/${n}</span></div>`
+      + `<div class="rtm-grid">`
+      + R2.tasks.map((t, i) => `<div class="card${s.tasks[i] ? ' done' : ''}" data-rk="${rk}" data-i="${i}" role="button" tabindex="0">`
+        + `<div class="num">${i + 1}</div><div class="checkmark">✅</div>`
+        + (t.img ? `<img src="${t.img}" alt="${t.name}" onerror="this.style.display='none';this.parentElement.querySelector('.emoji-fallback').style.display='flex'">` : '')
+        + `<div class="emoji-fallback" style="display:${t.img ? 'none' : 'flex'}">${t.emoji || '✅'}</div>`
+        + `<div class="tname"><span class="ttx">${t.name}</span><span class="stamp">완료!</span></div>`
+        + `</div>`).join('')
+      + `</div></div>`;
+  });
+  const sub = document.getElementById('rtmDaySub');
+  if(sub) sub.textContent = left > 0
+    ? `그날 남은 항목 ${left}개 — 체크하면 그날 기록에 시각과 함께 남아요`
+    : '그날 루틴을 모두 채웠어요! 잘못 체크한 항목은 눌러서 풀 수 있어요';
+  const foot = document.getElementById('rtmDayFoot');
+  if(foot) foot.textContent = total ? `${done} / ${total} 완료` : '';
+  body.innerHTML = sections ? html : `<div class="rtm-empty">이 날짜에는 다시 도전할 루틴이 없어요.</div>`;
+}
+function rtmToggleDay(rk, i){
+  if(!rtmDayOn) return;
+  const R = rtmRoutinesFor(rtmDayOn.mode);
+  const R2 = R[rk];
+  if(!R2 || !R2.tasks || i < 0 || i >= R2.tasks.length) return;
+  const s = rtmSlotOf(rtmDayOn.key, rk, R2.tasks.length);
+  const was = !!s.tasks[i];
+  s.tasks[i] = !was;
+  /* 그날 기록의 시각 — state.days[그날].slotTimes[모드:루틴][칸] */
+  const d = rtmDayRec(rtmDayOn.key);
+  const sk = rtmDayOn.mode + ':' + rk;
+  let a = d.slotTimes[sk];
+  if(!Array.isArray(a)) a = d.slotTimes[sk] = [];
+  while(a.length < s.tasks.length) a.push('');
+  a.length = s.tasks.length;
+  for(let j = 0; j < a.length; j++) if(typeof a[j] !== 'string') a[j] = '';
+  a[i] = s.tasks[i] ? hmNow() : '';
+  if(s.tasks.length && s.tasks.every(Boolean)) s.claimed = true;
+  save();
+  try{ driveTouchBg(); }catch(e){}
+  if(!was && s.tasks[i]) playPikachuSfx(blip);
+  rtmRenderDay();
+  if(!was && s.tasks.every(Boolean) && !rtmDayOn.doneOnce){
+    rtmDayOn.doneOnce = true;
+    confetti();
+    toast(`🎉 ${R2.label} 다 채웠어요!`);
+  }
+}
+function rtmCloseDay(){
+  const ov = document.getElementById('rtmDayOv');
+  if(ov){ ov.classList.remove('show'); ov.setAttribute('aria-hidden', 'true'); }
+  if(rtmDayOn){ rtmDayOn = null; toast('🌤 원래 화면으로 돌아왔어요'); }
+}
+(function bindRemoteTm(){
+  const ask = document.getElementById('rtmAskOv');
+  const go = document.getElementById('rtmAskGo');
+  const later = document.getElementById('rtmAskLater');
+  const dayOv = document.getElementById('rtmDayOv');
+  const close = document.getElementById('rtmDayClose');
+  if(go) go.addEventListener('click', rtmAccept);
+  if(later) later.addEventListener('click', rtmLater);
+  if(ask) ask.addEventListener('click', e => { if(e.target === ask) rtmLater(); });
+  if(close) close.addEventListener('click', rtmCloseDay);
+  if(dayOv){
+    dayOv.addEventListener('click', e => {
+      if(e.target === dayOv){ rtmCloseDay(); return; }
+      const card = e.target.closest ? e.target.closest('.card[data-rk]') : null;
+      if(card) rtmToggleDay(card.dataset.rk, Number(card.dataset.i));
+    });
+    dayOv.addEventListener('keydown', e => {
+      if(e.key !== 'Enter' && e.key !== ' ') return;
+      const card = e.target.closest ? e.target.closest('.card[data-rk]') : null;
+      if(card){ e.preventDefault(); rtmToggleDay(card.dataset.rk, Number(card.dataset.i)); }
+    });
+  }
+  document.addEventListener('keydown', e => { if(e.key === 'Escape' && rtmShown('rtmDayOv')) rtmCloseDay(); });
+})();
+/* 앱을 켠 뒤 한 번 · 다른 앱에서 돌아올 때 · 30초마다 — 자는 시간·잠금 상태는 rtmCheck 가 거른다 */
+setTimeout(() => { try{ rtmCheck(true); }catch(e){} }, 2600);
+setInterval(() => { try{ rtmCheck(false); }catch(e){} }, RTM_POLL_MS);
+document.addEventListener('visibilitychange', () => { if(!document.hidden){ try{ rtmCheck(true); }catch(e){} } });
+window.addEventListener('focus', () => { try{ rtmCheck(true); }catch(e){} });
 
 document.getElementById('resetAll').addEventListener('click', parentOnly(()=>{
   if(confirm('모든 기록(경험치·도감·오늘 할 일·공부 목록)을 지울까요?')){
