@@ -4,6 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>LUKA DAILY ROUTINE</title>
+<!-- v3.8.0 — 📰 오늘의 신문(kidsnews) 연동 · 포켓몬센터 미션 '신문 1편 읽기' 자동 체크
+     (사용자 요청 2026-12-06 "오늘의 신문 v1.0.0 제작 및 배포 · 루틴 앱 미션 연동" · 라이브 배포본)
+     · ① 포켓몬센터 미션 기본값에 { name:'신문 1편 읽기', icon:'📰', auto:'kidsnews', max:1 } 를 넣었다.
+          기존에 저장된 미션 목록(3개)에도 한 번 붙는다 — 부모가 지우면 다시 붙지 않는다(state.missionNewsOff).
+     · ② '오늘의 신문'(https://yuuunjk.github.io/kidsnews/)이 같은 yuuunjk.github.io 도메인의
+          localStorage 'luka.kidsnews.done.v1' 에 오늘 날짜(YYYY-MM-DD)와 읽은 기사를 남기면,
+          루틴 앱이 그 미션을 자동으로 채운다(하루 1회 · ⚡ 강화 XP +1). 앱을 켤 때·미션 탭을 열 때·
+          다른 탭에서 돌아올 때 확인한다.
+     · ③ 신문 미션 카드는 아이가 직접 눌러도 올라가지 않는다 — 신문을 읽어야 자동으로 체크된다.
+          부모 설정에서는 다른 미션처럼 이름·아이콘을 고칠 수 있고, 지우면 자동 체크도 멈춘다.
+     · 그 밖(루틴·공부·도감·소리·시트 연동·아침 브리핑)은 v3.7.1 그대로다. -->
 <!-- v3.7.1-3 (표시 버전 v3.7.1 그대로) — 🔒 날씨 카드에서 바깥으로 나가는 길을 모두 걷어냈다
      (사용자 요청 2026-12-06 "루틴 앱 날씨 외부 링크 제거" · 라이브 배포본 — 2026-12-06)
      · ① 날씨 카드의 바깥 이동 — 카드에 걸려 있던 role="link" · tabindex · onclick(openGoogleWeather) ·
@@ -5646,7 +5657,7 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
       </div>
 
       <div class="setcard soft">
-        <div class="psec first">📱 앱 버전 <span class="pbadge" id="appVerBadge">v3.7.1</span></div>
+        <div class="psec first">📱 앱 버전 <span class="pbadge" id="appVerBadge">v3.8.0</span></div>
         <span class="phint">1.x 루틴 → 2.x 웹앱·도감 → 3.x 시간표·타이머·자는 몬스터볼·드라이브 백업</span>
       </div>
 
@@ -6345,6 +6356,9 @@ const MISSION_DEFAULTS = [
   { name:'빨래 정리', icon:'🧺', tip:'빨래를 개서 제자리에 넣어요' },
   { name:'신발 정리', icon:'👟', tip:'신발을 가지런히 신발장에' },
   { name:'분리수거', icon:'♻️', tip:'종이·플라스틱·캔을 나눠요' },
+  /* v3.8.0 — 📰 오늘의 신문(kidsnews)을 읽으면 자동으로 체크되는 미션. 이름·아이콘은 부모가 고칠 수 있고,
+     auto:'kidsnews' 가 이 미션을 신문 완료 기록과 잇는 표식이다(이름을 바꿔도 유지). */
+  { name:'신문 1편 읽기', icon:'📰', tip:'오늘의 신문을 한 편 읽어요', auto:'kidsnews' },
 ];
 /* 이름에 어울리는 아이콘 — 새 미션을 넣거나 이름을 고칠 때 자동으로 골라 준다 */
 const MISSION_ICON_WORDS = [
@@ -6388,15 +6402,25 @@ function normalizeMissionItems(list){
         ? [...it.icon.replace(/\s+/g, '')].slice(0, 3).join('')
         : (missionIconFor(name) || MISSION_ICON_POOL[i % MISSION_ICON_POOL.length]);
       const tip = typeof it.tip === 'string' && it.tip.trim() ? it.tip.trim() : missionTipFor(name);
-      return { name, icon, tip, max: missionCapOf(it) };
+      const out = { name, icon, tip, max: missionCapOf(it) };
+      /* v3.8.0 — 자동 연동 표식(auto:'kidsnews')은 이름을 고쳐도 남는다 */
+      if (typeof it.auto === 'string' && it.auto) out.auto = it.auto;
+      return out;
     }
     return null;
   }).filter(it => it && it.name);
-  if(!arr.length) return MISSION_DEFAULTS.map(d => ({ ...d, max: MISSION_MAX }));
+  if(!arr.length) return MISSION_DEFAULTS.map(d => ({ ...d, max: d.auto ? 1 : MISSION_MAX }));
   return arr.slice(0, MISSION_MAX_ITEMS);
 }
 function missionItems(){
   if(!Array.isArray(state.missionItems)) state.missionItems = normalizeMissionItems(null);
+  /* v3.8.0 — 예전에 저장된 미션 목록(3개)에도 '신문 1편 읽기'를 한 번 붙인다.
+     부모가 일부러 지웠으면(state.missionNewsOff) 다시 붙이지 않는다. */
+  if(!state.missionNewsOff && state.missionItems.length < MISSION_MAX_ITEMS
+     && !state.missionItems.some(m => m && m.auto === 'kidsnews')){
+    const d = MISSION_DEFAULTS.find(x => x.auto === 'kidsnews');
+    if(d) state.missionItems.push({ ...d, max: 1 });
+  }
   return state.missionItems;
 }
 /* 하루 전체 횟수 = 항목별 최대 횟수의 합 — 항목을 늘리거나 줄이거나 숫자를 바꾸면 같이 바뀐다 */
@@ -12137,6 +12161,11 @@ function missionToday(){
 function missionDone(arr){ return arr.reduce((a, b)=> a + (Number(b) || 0), 0); }
 /* 카드를 누르면 0 → 1 → 2 로만 올라간다 — 2에서 또 누를 때 실수로 0이 되지 않게 멈춘다 */
 function missionAdd(i){
+  const item = missionItems()[i];
+  if(item && item.auto === 'kidsnews'){
+    toast('📰 오늘의 신문을 읽으면 자동으로 체크돼요');
+    return;
+  }
   const arr = missionToday();
   const cap = missionCapOf(missionItems()[i]);
   if(arr[i] >= cap) return;
@@ -12153,6 +12182,11 @@ function missionAdd(i){
 }
 /* 카드 모서리의 '↩ 취소' — 한 번 누를 때마다 1씩 되돌린다 */
 function missionUndo(i){
+  const item = missionItems()[i];
+  if(item && item.auto === 'kidsnews'){
+    toast('📰 신문 미션은 신문을 읽은 기록으로 자동 체크돼요');
+    return;
+  }
   const arr = missionToday();
   if(arr[i] <= 0) return;
   arr[i] -= 1;
@@ -12168,21 +12202,25 @@ function renderMission(){
   const arr = missionToday();
   grid.innerHTML = '';
   /* 항목이 3개를 넘으면 두 줄이 된다 — 카드가 작아지므로 글자·아이콘을 함께 줄인다(스타일 .many) */
-  grid.style.gridTemplateColumns = `repeat(${Math.min(items.length, 3)}, 1fr)`;
-  grid.classList.toggle('many', items.length > 3);
+  /* v3.8.0 — 기본 4개(집안일 3 + 신문 1)는 2×2로 고르게 놓는다. 5개부터는 3열 */
+  grid.style.gridTemplateColumns = `repeat(${items.length === 4 ? 2 : Math.min(items.length, 3)}, 1fr)`;
+  grid.classList.toggle('many', items.length > 4);
   items.forEach((m, i)=>{
     const n = arr[i] || 0;
     const cap = missionCapOf(m);
     const full = n >= cap;
+    const isNews = m.auto === 'kidsnews';
     const card = document.createElement('div');
-    card.className = 'mcard' + (full ? ' done' : (n > 0 ? ' half' : '')) + (n > 0 ? ' has' : '');
+    card.className = 'mcard' + (full ? ' done' : (n > 0 ? ' half' : '')) + (n > 0 && !isNews ? ' has' : '');
     card.setAttribute('role', 'group');
-    card.setAttribute('aria-label', `${m.name} — ${n}/${cap}회`);
+    card.setAttribute('aria-label', `${m.name} — ${n}/${cap}회` + (isNews ? ' · 신문을 읽으면 자동으로 체크' : ''));
     card.innerHTML = `<button class="m-body" type="button" aria-pressed="${full ? 'true' : 'false'}"></button>`;
     const body = card.firstChild;
-    body.title = full ? `오늘 ${cap}번 모두 했어요` : '누르면 한 번 더 (+1 ⚡ 강화 XP)';
+    body.title = isNews ? (full ? '오늘의 신문을 읽어서 자동으로 체크됐어요' : '오늘의 신문을 읽으면 자동으로 체크돼요')
+      : (full ? `오늘 ${cap}번 모두 했어요` : '누르면 한 번 더 (+1 ⚡ 강화 XP)');
     body.setAttribute('aria-label', `${m.name} — ${n}/${cap}회 완료 · ${m.tip}`
-      + (full ? ' · 오늘은 다 했어요' : ' · 누르면 한 번 더'));
+      + (isNews ? (full ? ' · 신문을 읽어 자동 체크됐어요' : ' · 신문을 읽으면 자동으로 체크돼요')
+                : (full ? ' · 오늘은 다 했어요' : ' · 누르면 한 번 더')));
     body.innerHTML = `<span class="m-chk">${full ? '✓' : (n > 0 ? n : '')}</span>`
       + (m.icon ? `<span class="m-ico">${escapeHtml(m.icon)}</span>` : '')
       + `<span class="m-name">${escapeHtml(m.name)}</span>`
@@ -12192,20 +12230,84 @@ function renderMission(){
     c.className = 'm-cnt';
     c.textContent = `${n}/${cap}`;
     card.appendChild(c);
+    if(isNews){                       // v3.8.0 — 신문 미션은 아이가 손으로 되돌리지 않는다
+      const autoTag = document.createElement('span');
+      autoTag.className = 'm-cnt';
+      autoTag.style.cssText = 'right:10px;top:34px;color:#6b5a8a;border-color:#ddd2f5;background:#f4efff';
+      autoTag.textContent = '자동';
+      card.appendChild(autoTag);
+    }
     const undo = document.createElement('button');
     undo.type = 'button';
     undo.className = 'm-undo';
     undo.textContent = '↩ 취소 −1';
     undo.title = `${m.name} 한 번 취소 (−1 ⚡ 강화 XP)`;
     undo.setAttribute('aria-label', `${m.name} 한 번 취소 (−1 ⚡ 강화 XP)`);
-    undo.addEventListener('click', (e)=>{ e.stopPropagation(); missionUndo(i); });
-    card.appendChild(undo);
+    if(!isNews){
+      undo.addEventListener('click', (e)=>{ e.stopPropagation(); missionUndo(i); });
+      card.appendChild(undo);
+    }
     grid.appendChild(card);
   });
   const done = missionDone(arr);
   /* 하루 전체 횟수는 화면에 드러내지 않는다 — 카드마다의 0/2 · 1/2 · 2/2 만으로 읽힌다 */
   void done;
 }
+
+/* =========================================================
+   📰 오늘의 신문(kidsnews) 연동 — v3.8.0
+   같은 yuuunjk.github.io 도메인의 '오늘의 신문'(/kidsnews/)이
+   localStorage 'luka.kidsnews.done.v1' 에 { date:'YYYY-MM-DD', articles:[...] } 를 남긴다.
+   오늘 날짜로 읽은 기사가 하나라도 있으면 '신문 1편 읽기' 미션을 하루 상한까지 자동으로 채운다.
+   ========================================================= */
+const KIDSNEWS_DONE_KEY = 'luka.kidsnews.done.v1';
+function kidsnewsTodayKey(){
+  const d = new Date();
+  const p = n => (n < 10 ? '0' : '') + n;
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
+}
+function kidsnewsReadToday(){
+  try{
+    const raw = localStorage.getItem(KIDSNEWS_DONE_KEY);
+    if(!raw) return false;
+    const d = JSON.parse(raw);
+    if(!d || d.date !== kidsnewsTodayKey()) return false;
+    return Array.isArray(d.articles) && d.articles.length > 0;
+  }catch(e){ return false; }
+}
+function kidsnewsMissionIndex(){
+  const items = missionItems();
+  for(let i=0;i<items.length;i++) if(items[i] && items[i].auto === 'kidsnews') return i;
+  return -1;
+}
+/* 신문을 읽었는데 미션이 비어 있으면 채운다. 이미 채웠으면 아무 일도 하지 않는다(하루 1회). */
+function syncKidsnewsMission(quiet){
+  try{
+    if(!kidsnewsReadToday()) return false;
+    const i = kidsnewsMissionIndex();
+    if(i < 0) return false;
+    const arr = missionToday();
+    const cap = missionCapOf(missionItems()[i]);
+    const have = Number(arr[i]) || 0;
+    if(have >= cap) return false;
+    arr[i] = cap;
+    for(let k=0;k<cap-have;k++) incrementSelfProgress('mission', { silent:true });
+    save();
+    renderMission();
+    renderStudy();
+    renderHeaderXp();
+    if(!quiet){
+      playMissionSfx(()=>{ chime(); });
+      confetti();
+      toast('📰 오늘의 신문을 읽었네요! 미션 자동 체크 ⚡ +' + (cap-have));
+    }
+    return true;
+  }catch(e){ return false; }
+}
+
+/* 다른 탭(신문)에서 돌아오거나 앱이 다시 보이면 한 번 더 확인한다 */
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) syncKidsnewsMission(true); });
+window.addEventListener('focus', ()=>{ syncKidsnewsMission(true); });
 
 /* =========================================================
    구글 시트 연동 — '오늘의 공부 리스트'
@@ -12572,7 +12674,7 @@ function showTab(key){
   document.getElementById('guide').classList.toggle('show', key === 'guide');   // v76 — 📘 설명서
   if(key === 'dex') renderDex();
   if(key === 'study'){ renderStudy(); sheetFetch('tab'); }
-  if(key === 'center'){ renderMission(); renderHeaderXp(); }
+  if(key === 'center'){ syncKidsnewsMission(true); renderMission(); renderHeaderXp(); }
   const af = document.getElementById('affirm');
   af.style.display = key === 'dash' ? 'flex' : 'none';
   renderMealBar();                     // v91 — 다른 탭으로 가면 🍚 칩도 함께 숨는다
@@ -13124,6 +13226,7 @@ function removeMissionItem(i){
   const items = missionItems();
   if(items.length <= 1){ toast('🏥 미션은 하나 이상 있어야 해요'); return; }
   if(!items[i]) return;
+  if(items[i].auto === 'kidsnews') state.missionNewsOff = true;   // v3.8.0 — 지우면 다시 붙이지 않는다
   items.splice(i, 1);
   const done = state.mission && state.mission.done;
   if(done && typeof done === 'object'){
@@ -13133,8 +13236,9 @@ function removeMissionItem(i){
   toast('🏥 미션을 하나 뺐어요');
 }
 function resetMissionItems(){
-  if(!confirm('포켓몬센터 미션을 기본 3개(빨래 정리 · 신발 정리 · 분리수거)로 되돌릴까요?')) return;
-  state.missionItems = MISSION_DEFAULTS.map(d => ({ ...d, max: MISSION_MAX }));
+  if(!confirm('포켓몬센터 미션을 기본값(빨래 정리 · 신발 정리 · 분리수거 · 신문 1편 읽기)으로 되돌릴까요?')) return;
+  state.missionNewsOff = false;
+  state.missionItems = MISSION_DEFAULTS.map(d => ({ ...d, max: d.auto ? 1 : MISSION_MAX }));
   padMissionDays();
   save(); renderMission(); renderMissionSettings();
   toast('🏥 기본 미션으로 복원했어요');
@@ -14705,6 +14809,7 @@ renderWild();
 window.addEventListener('resize', ()=>{ fitAffirm(); });
 /* 도감 200마리는 대시보드 첫 그림 이후에 조용히 준비한다 (첫 로딩을 가볍게) */
 updateDexReward();
+syncKidsnewsMission(true);      // v3.8.0 — 신문을 읽고 돌아오면 미션을 먼저 채운다
 renderStudy();
 renderMission();
 renderHeaderXp();
