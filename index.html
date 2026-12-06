@@ -4,6 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>LUKA DAILY ROUTINE</title>
+<!-- v3.7.1-3 (표시 버전 v3.7.1 그대로) — 🔒 날씨 카드에서 바깥으로 나가는 길을 모두 걷어냈다
+     (사용자 요청 2026-12-06 "루틴 앱 날씨 외부 링크 제거" · 라이브 배포본 — 2026-12-06)
+     · ① 날씨 카드의 바깥 이동 — 카드에 걸려 있던 role="link" · tabindex · onclick(openGoogleWeather) ·
+          onkeydown(Enter·Space) 를 지우고, openGoogleWeather() 와 GOOGLE_WEATHER_URL 상수도 함께 지웠다.
+          이제 카드를 눌러도(태블릿 터치 포함) 아무 데도 열리지 않는다.
+     · ② 머리줄의 '구글 ↗' · '네이버 ↗' (<a target="_blank"> 두 개) — 지우고 '📍 잠원동' 만 남겼다.
+     · ③ 링크라는 신호였던 CSS — .weather 의 cursor:pointer · hover 그림자 · active 축소 · focus-visible 테두리와
+          .w-where a 색 규칙 · .w-map 규칙을 걷어냈다.
+     · 날씨 값은 지금처럼 그대로 받아 온다(open-meteo · met.no · wttr.in fetch 와 🔄 다시 불러오기 버튼 유지).
+     · 부모 설정의 '📊 오늘의 공부 시트 열기 ↗'(비번 뒤)는 그대로다 — 아이 화면이 아니라 부모가 쓰는 링크. -->
 <!-- v3.7.1-2 (표시 버전 v3.7.1 그대로) — 🌙 자는 시간 헤더 몬스터볼 복구 · 🧴 방과후 아침 '로션 바르기'
      (사용자 요청 2026-12-05 "루틴앱 대기 목록 3건" · 라이브 배포본 — 2026-12-05 · 자잘한 수정이라 표시 버전은 올리지 않았다)
      · ① 🌙 자는 시간 헤더 — 파트너 칸이 **예전 픽셀 자는 몬스터볼**(SLEEP_BALL_SRC)로 바뀐다.
@@ -995,18 +1005,13 @@
     /* v104 — 카드 기준 글자 크기. v103 은 가로 .70em(10.1px)·세로 10px 이라 칸 안 글자가 7px 대였다.
        이제 카드가 스스로 한 단계 큰 기준을 잡고(세로 12.6px 바닥), 안쪽 여백·글자는 em 으로 따라 커진다. */
     font-size:max(1.02em, 12.2px);
-    color:#152436; cursor:pointer; box-shadow:0 .2em .45em rgba(20,60,90,.2);
-    transition:box-shadow .15s ease, transform .15s ease;
+    /* v3.7.1-3 — 표시 전용 카드: cursor:pointer · hover · active · focus-visible(링크 신호)를 걷어냈다 */
+    color:#152436; box-shadow:0 .2em .45em rgba(20,60,90,.2);
   }
-  header.sky .weather:hover{box-shadow:0 .3em .6em rgba(20,60,90,.28);}
-  header.sky .weather:focus-visible{outline:3px solid #0d8a3f; outline-offset:2px;}
-  header.sky .weather:active{transform:scale(.997);}
   /* v104 — 카드 격자의 머리줄 칸(가로 화면에서 두 칸 폭) · 카드 기준 글자가 커진 만큼 위치·링크 줄도 크게. */
   header.sky .w-head{grid-area:head; display:flex; align-items:center; gap:.3em; font-size:.8em; font-weight:800;
     color:#70838f; line-height:1.2; min-width:0;}
   header.sky .w-where{min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#70838f;}
-  header.sky .w-where a{color:#0d8a3f; text-decoration:none; font-weight:900; display:inline;}
-  header.sky .w-where a.w-map{display:inline;}
   header.sky .w-kma{font-size:.92em; font-weight:900; color:#fff; background:#0d8a3f;
     border-radius:999px; padding:.04em .45em; flex:0 0 auto;}
   header.sky .w-kma[hidden]{display:none;}
@@ -3824,7 +3829,6 @@
     .soundbtn{padding:5px 9px;font-size:11.5px;}
     .weather{flex:0 1 300px;min-width:280px;padding:6px 8px;}
     .w-where{font-size:10px;line-height:1.2;}
-    .w-where a.w-map{display:none;}
     .dust span{padding:2px 6px;font-size:10px;}
     .w-hours{gap:4px;}
     .w-h{padding:2px 1px;}
@@ -4535,11 +4539,10 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
         <span class="hs-day tmr" id="hdrSchedN" hidden>내일 0개</span>
         <span class="hs-chev" aria-hidden="true">›</span>
       </button>
-      <div class="weather" id="weather" role="link" tabindex="0" title="잠원동 구글 날씨 열기"
-           onclick="openGoogleWeather(event)"
-           onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openGoogleWeather();}">
+      <!-- v3.7.1-3 — 날씨 카드는 표시 전용. 누르거나 Enter/Space 를 눌러도 바깥 페이지가 열리지 않는다. -->
+      <div class="weather" id="weather" role="group" aria-label="잠원동 날씨">
         <div class="w-head">
-          <span class="w-where">📍 잠원동 · <a class="w-g" href="https://www.google.com/search?q=%EC%84%9C%EC%9A%B8+%EC%84%9C%EC%B4%88%EA%B5%AC+%EC%9E%A0%EC%9B%90%EB%8F%99+%EB%82%A0%EC%94%A8" target="_blank" rel="noopener">구글 ↗</a> · <a class="w-map" href="https://search.naver.com/search.naver?query=%EC%84%9C%EC%9A%B8+%EC%84%9C%EC%B4%88%EA%B5%AC+%EC%9E%A0%EC%9B%90%EB%8F%99+%EB%82%A0%EC%94%A8" target="_blank" rel="noopener">네이버 ↗</a></span>
+          <span class="w-where">📍 잠원동</span>
           <span class="w-kma" id="wSrcBadge" hidden>기상청</span>
           <button class="w-live" id="wLive" type="button" title="누르면 날씨를 다시 불러와요">🔄 불러오는 중</button>
         </div>
@@ -10502,12 +10505,8 @@ function paintDust(pm10, pm25){
   return { cls: cls, dusty: cls === 'bad' };
 }
 
-/* 구글 날씨(잠원동) — 날씨 카드를 누르면 새 탭으로 열린다 */
-const GOOGLE_WEATHER_URL = 'https://www.google.com/search?q=%EC%84%9C%EC%9A%B8+%EC%84%9C%EC%B4%88%EA%B5%AC+%EC%9E%A0%EC%9B%90%EB%8F%99+%EB%82%A0%EC%94%A8';
-function openGoogleWeather(e){
-  if(e && e.target && e.target.closest && e.target.closest('a,button')) return; // 카드 안의 링크·버튼은 그대로
-  window.open(GOOGLE_WEATHER_URL, '_blank', 'noopener');
-}
+/* v3.7.1-3 — 날씨 카드의 바깥 이동(openGoogleWeather · GOOGLE_WEATHER_URL)은 걷어냈다.
+   카드는 이제 표시 전용이고, 바깥으로 나가는 링크·window.open 은 앱에 없다. */
 
 /* 실시간 날씨 표시 (🔄 = 다시 불러오기) */
 let wxLastOk = null, wxSource = '', wxModel = '';
