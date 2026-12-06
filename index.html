@@ -12202,8 +12202,9 @@ function renderMission(){
   const arr = missionToday();
   grid.innerHTML = '';
   /* 항목이 3개를 넘으면 두 줄이 된다 — 카드가 작아지므로 글자·아이콘을 함께 줄인다(스타일 .many) */
-  /* v3.8.0 — 기본 4개(집안일 3 + 신문 1)는 2×2로 고르게 놓는다. 5개부터는 3열 */
-  grid.style.gridTemplateColumns = `repeat(${items.length === 4 ? 2 : Math.min(items.length, 3)}, 1fr)`;
+  /* v3.8.0 — 기본 4개(집안일 3 + 신문 1): 넓은 화면은 4열 한 줄, 좁은 화면은 2×2. 5개부터는 3열 */
+  const wide4 = items.length === 4 && window.innerWidth > 1120;
+  grid.style.gridTemplateColumns = `repeat(${items.length === 4 ? (wide4 ? 4 : 2) : Math.min(items.length, 3)}, 1fr)`;
   grid.classList.toggle('many', items.length > 4);
   items.forEach((m, i)=>{
     const n = arr[i] || 0;
@@ -12308,6 +12309,7 @@ function syncKidsnewsMission(quiet){
 /* 다른 탭(신문)에서 돌아오거나 앱이 다시 보이면 한 번 더 확인한다 */
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) syncKidsnewsMission(true); });
 window.addEventListener('focus', ()=>{ syncKidsnewsMission(true); });
+window.addEventListener('resize', ()=>{ if(curTab === 'center') renderMission(); });
 
 /* =========================================================
    구글 시트 연동 — '오늘의 공부 리스트'
