@@ -12,7 +12,8 @@
      · ② 신문을 읽으면(① 이 기기 localStorage 'luka.kidsnews.done.v1' ② ⚙️ 설정 > 💾 데이터·앱 의 시트 연동)
           그날 처음 한 번 ⚡ 강화 XP +1 을 조용히 주고, 크림·골드 축하 팝업을 띄운다.
           · 제목 '오늘의 신문 미션 달성!' · '루카, 오늘 신문을 끝까지 읽었구나!' · ⚡ 강화 XP +1 배지
-          · 세 칸(어휘력·문해력 / 세상 보는 눈 / 생각하는 힘) · 날짜별 '오늘의 성장 한 줄' · [확인! 멋져요 👍]
+          · 세 칸(어휘력·문해력 / 세상 보는 눈 / 생각하는 힘) · [확인! 멋져요 👍]
+          · (2026-12-06 사용자 요청) 세 칸 아래 '오늘의 성장 한 줄' 점선 박스는 걷어냈다 — 문구 배열(NEWS_TIPS)·newsTipOfToday 도 함께 삭제. 팝업 나머지 구성은 그대로.
           · 하루 1회는 state.study.newsDates('YYYY-MM-DD')로 센다 — 새로고침·재실행해도 다시 주지 않는다.
           · 자는 시간(휴식 화면 밤·새벽)에는 팝업을 띄우지 않는다(XP는 조용히 쌓인다).
           · 다른 팝업(완료 카드·포획 등) · 부모 설정 창 · 앱 OFF 뒤로는 겹치지 않게 미뤘다가 띄운다.
@@ -4635,12 +4636,6 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
   .np-chip b{font-size:13.5px; font-weight:900; color:#5a4626; line-height:1.2; word-break:keep-all;}
   .np-chip span{font-size:11.5px; font-weight:800; color:#8a7a66; line-height:1.35; word-break:keep-all;}
 
-  .np-tip{display:flex; align-items:flex-start; gap:7px; padding:9px 13px; border-radius:15px;
-    background:#fff8dd; border:2px dashed #f0c96a; font-size:12.5px; font-weight:800;
-    color:#7a5a10; line-height:1.45; word-break:keep-all;}
-  .np-tip .lab{flex:0 0 auto; font-weight:900; color:#8a5a00; background:#ffe9a8;
-    border-radius:999px; padding:1px 9px; white-space:nowrap;}
-
   .np-ok{width:100%; margin-top:2px; border:none; border-radius:17px; padding:14px 10px; cursor:pointer;
     font-family:inherit; font-size:clamp(16px,2.4vh,19px); font-weight:900; color:#6b4d00;
     background:linear-gradient(180deg,#ffe98a 0%,#ffd23f 100%);
@@ -4658,7 +4653,6 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
     .np-chip .ic{font-size:18px;}
     .np-chip b{flex:0 0 auto;}
     .np-chip span{font-size:11.5px;}
-    .np-tip{font-size:12px;}
   }
   @media (prefers-reduced-motion: reduce){
     .np-spk{animation:none;}
@@ -5455,8 +5449,6 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
       <div class="np-chip"><span class="ic" aria-hidden="true">🌍</span><b>세상 보는 눈</b><span>과학·사회·경제 상식이 쌓여요</span></div>
       <div class="np-chip"><span class="ic" aria-hidden="true">💡</span><b>생각하는 힘</b><span>읽고 나서 한 번 더 생각해요</span></div>
     </div>
-
-    <div class="np-tip"><span class="lab">오늘의 성장 한 줄</span><span id="newsPopTip">긴 글을 끝까지 읽은 그 힘이 문해력이에요.</span></div>
 
     <button class="np-ok" id="newsPopOk" type="button">확인! 멋져요 👍</button>
   </div>
@@ -12978,23 +12970,8 @@ function syncKnPassReveal(){
    · 완료 카드·포획 팝업 같은 다른 팝업과 겹치지 않게 queuePopup 으로 미뤘다가,
      부모 설정 창·앱 OFF 뒤에서는 창이 닫힌 다음에 뜨도록 잠시 기다렸다 띄운다.
    ========================================================= */
-const NEWS_TIPS = [
-  '긴 글을 끝까지 읽은 그 힘이 문해력이에요.',
-  '오늘 만난 새 낱말 하나가 내일의 내 말이 돼요.',
-  '신문은 세상이 돌아가는 길을 알려 주는 지도예요.',
-  '읽고 나서 "왜 그럴까" 한 번만 생각해도 머리가 자라요.',
-  '모르는 낱말은 건너뛰어도 괜찮아요. 끝까지 읽은 게 제일 중요해요.',
-  '짧은 기사 하나도 매일 읽으면 긴 글이 편해져요.',
-  '재미있는 기사부터 골라 읽어도 훌륭한 독서예요.'
-];
 function newsPopEl(){ return document.getElementById('newsPop'); }
 function newsPopShown(){ const ov = newsPopEl(); return !!(ov && ov.classList.contains('show')); }
-/* 오늘의 성장 한 줄 — 1월 1일부터 센 날짜로 한 줄씩 돌아간다(시안과 같은 규칙) */
-function newsTipOfToday(){
-  const d = getNow();
-  const n = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000);
-  return NEWS_TIPS[((n % NEWS_TIPS.length) + NEWS_TIPS.length) % NEWS_TIPS.length];
-}
 let newsPopTries = 0;
 function newsPopOpen(){
   const ov = newsPopEl();
@@ -13009,8 +12986,6 @@ function newsPopOpen(){
     return;
   }
   newsPopTries = 0;
-  const tip = document.getElementById('newsPopTip');
-  if(tip) tip.textContent = newsTipOfToday();
   ov.classList.add('show');
   ov.setAttribute('aria-hidden', 'false');
   const ok = document.getElementById('newsPopOk');
