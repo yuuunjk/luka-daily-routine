@@ -4595,13 +4595,13 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
     animation:npIn .46s cubic-bezier(.3,1.5,.55,1) both;}
   @keyframes npIn{0%{transform:scale(.82) translateY(16px); opacity:0}100%{transform:scale(1) translateY(0); opacity:1}}
 
-  /* 메달 뒤 따뜻한 빛 + 천천히 도는 금색 반짝살 */
-  .np-halo{position:absolute; left:50%; top:50%; width:236px; height:236px; margin:-118px 0 0 -118px;
+  /* 메달 뒤 따뜻한 빛 — .np-stage 안에서 메달 정중앙에 깔려 메달 그림 뒤로만 번진다 (글자·배지 뒤까지 번지지 않게 살짝 위로) */
+  .np-halo{position:absolute; left:50%; top:50%; width:210px; height:210px; margin:-114px 0 0 -105px;
     border-radius:50%; pointer-events:none; z-index:0;
-    background:radial-gradient(circle, rgba(255,208,74,.52) 0%, rgba(255,224,132,.24) 46%, rgba(255,235,170,0) 72%);}
+    background:radial-gradient(circle, rgba(255,208,74,.55) 0%, rgba(255,224,132,.28) 42%, rgba(255,235,170,0) 66%);}
 
-  .np-stage{position:relative; z-index:1; display:flex; justify-content:center; padding-top:1px;}
-  .np-stage > *{position:relative;}
+  .np-stage{position:relative; z-index:1; display:flex; justify-content:center; align-items:center; padding-top:1px;}
+  .np-stage > *:not(.np-halo){position:relative; z-index:1;}
   .np-medal{position:relative; display:grid; place-items:center;
     width:clamp(104px,16.6vh,132px); height:clamp(104px,16.6vh,132px); border-radius:50%;
     background:radial-gradient(circle at 50% 34%, #fffdf2 0%, #fff5d4 56%, #ffe6a4 100%);
@@ -4659,7 +4659,7 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
   @media (max-width:560px){
     .np-ov{padding:12px;}
     .np-card{gap:7px; border-radius:24px; border-width:2.5px;}
-    .np-halo{width:200px; height:200px; margin:-100px 0 0 -100px;}
+    .np-halo{width:180px; height:180px; margin:-99px 0 0 -90px;}
     .np-title{font-size:clamp(19px,4.6vw,23px);}
     .np-chips{grid-template-columns:1fr;}
     .np-chip{flex-direction:row; align-items:center; gap:9px; padding:8px 11px;}
@@ -5412,9 +5412,8 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
      여는 곳은 kidsnewsArrived() (신문을 오늘 처음 읽었을 때, 하루 1회) 뿐이다. -->
 <div class="overlay np-ov" id="newsPop" role="presentation" aria-hidden="true">
   <div class="np-card" id="newsPopCard" role="dialog" aria-modal="true" aria-labelledby="newsPopTitle" aria-describedby="newsPopPraise">
-    <span class="np-halo" aria-hidden="true"></span>
-
     <div class="np-stage">
+      <span class="np-halo" aria-hidden="true"></span>
       <div class="np-medal">
         <svg class="paper" viewBox="0 0 120 120" aria-hidden="true">
           <g transform="rotate(7 60 60)">
