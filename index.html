@@ -13029,8 +13029,8 @@ async function kidsnewsSheetCheck(opts){
     /* 오늘 읽은 기사는 더하기만 한다(다른 기기에서 지운 기록으로 받은 XP 를 되돌리지 않는다) */
     ids.forEach(id => kidsnewsSheetIds.add(id));
     kidsnewsSheetIdsSave();
-    const n = ids.length;
-    kidsnewsSheetCount = new Set(Array.from(kidsnewsSheetIds).concat(ids)).size;
+    const n = kidsnewsSheetIds.size;                 // 오늘 시트에서 확인한 기사(더하기만 한 누적)
+    kidsnewsSheetCount = n;
     kidsnewsSheetLast = n > 0 ? 'on' : 'empty';
     kidsnewsSheetErr = '';
     out.ok = true;
