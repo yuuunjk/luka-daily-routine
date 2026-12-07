@@ -40,7 +40,7 @@
      · 태블릿은 앱을 켤 때 · 다른 앱에서 돌아올 때 30초에 한 번만 신호를 본다.
        자는 시간(휴식 화면 밤·새벽)과 앱 OFF(잠금) 때는 보지 않는다.
      · 신호가 있으면 ⏰ 안내 팝업 → [⏳ 지금 도전하기] 로 **부모 비번 없이** 그 날짜 타임머신이 열린다.
-       - 오늘 날짜 → 지난날과 같은 타임머신 화면(#rtmDayOv)에 **오늘 아침·오후·밤 루틴이 한꺼번에** 열린다.
+       - 오늘 날짜 → 지난날과 같은 타임머신 화면(#rtmDayOv)에 **엄마가 고른 루틴만**(아침·오후·잘 준비 중 1개·2개·3개) 열린다.
                     체크는 오늘 기록(state.days[오늘])에 그대로 남고, ↩ 돌아가기 를 누르면 오늘 화면에도 바로 반영된다
                     (오늘 루틴이라 경험치·포획·잘 준비 보상 규칙도 평소와 같다).
        - 지난 날짜 → 지난날 타임머신 화면(#rtmDayOv) — 그날 기록에 체크·시각을 그대로 남긴다(경험치는 주지 않는다)
@@ -15617,16 +15617,28 @@ function rtmCheck(force){
   });
 }
 function rtmShown(id){ const el = document.getElementById(id); return !!(el && el.classList.contains('show')); }
+/* v3.11.0-r3 — 부모 앱이 골라 보낸 루틴만 (“아침 · 오후 · 잘 준비” 중 일부) */
+const RTM_KN2 = { morning:'아침', after:'오후', night:'잘 준비' };
+const RTM_ORDER2 = ['morning', 'after', 'night'];
+function rtmSigListKo(sig, mode){
+  const R = rtmRoutinesFor(mode);
+  const keys = RTM_ORDER2.filter(k => (sig.routines || []).indexOf(k) >= 0 && R[k]);
+  if(!keys.length) return '';
+  return keys.map(k => RTM_KN2[k]).join(' · ');
+}
 function rtmShowAsk(){
   const ov = document.getElementById('rtmAskOv');
   if(!ov || !rtmSig) return;
   const isToday = (rtmSig.key === todayKey());
+  const todayMode = MODE_DEFS[modeId] ? modeId : (resolveTodayMode() || 'school');
+  let list = rtmSigListKo(rtmSig, isToday ? todayMode : (MODE_DEFS[rtmSig.mode] ? rtmSig.mode : ''));
+  if(!list) list = rtmSigListKo(rtmSig, rtmSig.mode || todayMode);
   const t = document.getElementById('rtmAskTitle');
   const p = document.getElementById('rtmAskSub');
   if(t) t.textContent = `⏰ 엄마가 ${rtmKo(rtmSig.iso)} 윤박사 타임머신을 열어 줬어요!`;
   if(p) p.textContent = isToday
-    ? '지금 바로 오늘 아침·오후·밤 루틴을 한 화면에서 볼 수 있어요 — 부모 비번은 필요 없어요!'
-    : `${rtmKo(rtmSig.iso)} 루틴을 지금 다시 해 볼 수 있어요 — 부모 비번은 필요 없어요!`;
+    ? `지금 바로 오늘${list ? ' ' + list + ' 루틴' : ' 루틴'}을 볼 수 있어요 — 부모 비번은 필요 없어요!`
+    : `${rtmKo(rtmSig.iso)} ${list ? list + ' 루틴' : '루틴'}을 지금 다시 해 볼 수 있어요 — 부모 비번은 필요 없어요!`;
   ov.classList.add('show');
   ov.setAttribute('aria-hidden', 'false');
   blip();
@@ -15670,14 +15682,16 @@ function rtmOpenDay(sig){
     ? (MODE_DEFS[modeId] ? modeId : (resolveTodayMode() || 'school'))
     : (rtmGuessMode(sig.key) || (MODE_DEFS[sig.mode] ? sig.mode : '') || resolveTodayMode() || 'school');
   const R0 = rtmRoutinesFor(mode);
-  let keys = (sig.routines && sig.routines.length ? sig.routines : []).filter(k => R0[k] && R0[k].tasks && R0[k].tasks.length);
-  if(!keys.length) keys = ['morning','after','night'].filter(k => R0[k] && R0[k].tasks && R0[k].tasks.length);
+  /* v3.11.0-r3 — 부모 앱이 고른 루틴만(1개·2개도) 아침 → 오후 → 잘 준비 순서로 연다 */
+  let keys = RTM_ORDER2.filter(k => (sig.routines && sig.routines.indexOf(k) >= 0) && R0[k] && R0[k].tasks && R0[k].tasks.length);
+  if(!keys.length) keys = RTM_ORDER2.filter(k => R0[k] && R0[k].tasks && R0[k].tasks.length);
   rtmDayOn = { iso: sig.iso, key: sig.key, mode, keys, doneOnce: false, today: isToday };
   const ov = document.getElementById('rtmDayOv');
   rtmRenderDay();
   if(ov){ ov.classList.add('show'); ov.setAttribute('aria-hidden', 'false'); }
   blip();
-  toast(`🔬 윤박사님의 타임머신 오픈! ${rtmKo(sig.iso)} 루틴`);
+  const list = keys.map(k => RTM_KN2[k]).join(' · ');
+  toast(`🔬 윤박사님의 타임머신 오픈! ${rtmKo(sig.iso)}${list ? ' ' + list + ' 루틴' : ' 루틴'}`);
 }
 function rtmRoutinesFor(mode){
   const M = MODE_DEFS[mode] || MODE_DEFS.school;
