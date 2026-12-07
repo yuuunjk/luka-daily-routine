@@ -13210,7 +13210,7 @@ function newsPopFill(stage){
   if(st.targetXp >= 2){
     if(title) title.textContent = '오늘의 신문 3편 완독!';
     if(praise) praise.textContent = '루카, 오늘 신문 기사 3편을 읽고 퀴즈까지 모두 풀었구나!';
-    if(badge) badge.textContent = '⚡ 강화 XP +1';        // 배지엔 오늘 합계를 붙이지 않는다(아래 한 줄에만)
+    if(badge) badge.textContent = st.delta > 1 ? '⚡ 강화 XP +2' : '⚡ 강화 XP +1';   // 배지엔 오늘 합계를 붙이지 않는다(아래 한 줄에만)
     if(note) note.textContent = st.delta > 1 ? '미션 기사 +1 · 기사 3편 완독 +1 — 오늘 합계 +2'
                                              : '기사 3편을 다 읽어서 +1 이 더 쌓였어요 (오늘 총 +2)';
     if(bolt) bolt.textContent = st.delta > 1 ? '⚡ +2' : '⚡ +1';
