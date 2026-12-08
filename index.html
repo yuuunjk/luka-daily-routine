@@ -12982,113 +12982,145 @@ function kidsnewsArrived(res){
   return true;
 }
 
-/* 부모가 연결해 둔 시트에서 오늘 읽은 기사를 확인한다 — 읽기 전용이라 시트는 그대로다.
-   돌려주는 값 { ok, count, filled } — filled 는 이번 확인으로 미션을 새로 채웠다는 뜻. */
+/* 지금 기록(localStorage + 시트에서 받아 둔 것)만으로 계산한 오늘 목표 XP — 지급은 하지 않는다.
+   v3.11.0-fix — 시트에 물어보기 전에 '이 기기 기록만으로 이미 3편(+2)'인지 먼저 보는 데 쓴다. */
+function kidsnewsTargetNow(){
+  const doneIds = kidsnewsDoneSet();
+  const info = kidsnewsMissionInfo();
+  const doneCount = kidsnewsArticleCount(doneIds, info);
+  const leadDone = doneIds.has(info.leadId);
+  return doneCount >= KIDSNEWS_THREE ? 2 : (leadDone ? 1 : 0);
+}
+
+/* 부모가 연결해 둔 시트에서 오늘 읽은 기사를 받아 와 '합산만' 한다 — 읽기 전용이라 시트는 그대로다.
+   v3.11.0-fix — 판정·팝업과 분리했다. 부르는 쪽이 시트 응답까지 기다린 뒤 합산 결과로 한 번만 판정한다.
+   돌려주는 값 { ok, count } — count 는 오늘 시트에서 확인한 기사 수(누적).
+   이미 확인 중이면 그 약속(promise)을 그대로 돌려줘, 겹쳐 불러도 요청은 한 번만 나간다. */
+let kidsnewsSheetPromise = null;
+function kidsnewsSheetPull(opts){
+  opts = opts || {};
+  if(kidsnewsSheetPromise) return kidsnewsSheetPromise;
+  const skip = { ok:false, count:kidsnewsSheetIds.size };
+  const cfg = kidsnewsSyncCfg;
+  if(!cfg.url) return Promise.resolve(skip);
+  const pass = String(opts.passcode || '').trim();
+  if(!pass && !cfg.token) return Promise.resolve(skip);
+  const now = Date.now();
+  if(!opts.manual && now - kidsnewsSheetAt < KIDSNEWS_SHEET_GAP) return Promise.resolve(skip);
+  kidsnewsSheetAt = now;
+  kidsnewsSheetBusy = true;
+  kidsnewsSheetPromise = (async ()=>{
+    const out = { ok:false, count:0 };
+    const payload = {
+      action:'list', app:'kidsnews', v:'3.8.1', device:kidsnewsDeviceId(),
+      payload:{ reads:[], scraps:[], updatedAt:0 }
+    };
+    if(pass) payload.passcode = pass; else payload.token = cfg.token;
+    const ctl = new AbortController();
+    const timer = setTimeout(()=> ctl.abort(), 20000);
+    try{
+      const res = await fetch(cfg.url, {
+        method:'POST',
+        headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body:JSON.stringify(payload),
+        signal:ctl.signal,
+        redirect:'follow',
+        cache:'no-store'
+      });
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      let data = null;
+      try{ data = await res.json(); }catch(e){ throw new Error('서버 응답을 읽지 못했어요'); }
+      if(!data || data.ok !== true){
+        const code = (data && data.error) || '';
+        if(code === 'unauthorized'){
+          kidsnewsSyncCfg.token = '';
+          kidsnewsSyncSave();
+          throw new Error('가족 동기화 암호가 맞지 않아요. 다시 넣어 주세요.');
+        }
+        if(code === 'setup_required') throw new Error("Apps Script 편집기에서 setupSecurity('가족 암호')를 한 번 실행해 주세요.");
+        if(code === 'too_many_attempts') throw new Error('암호를 여러 번 틀렸어요. 10분 뒤에 다시 시도해 주세요.');
+        /* 아주 예전에 배포한 스크립트는 읽기 전용 확인(action:'list')을 모른다 — 시트는 건드리지 않고 안내만 한다 */
+        if(code === 'unknown_action') throw new Error('웹앱 주소는 맞는데 이 스크립트가 읽기 확인을 지원하지 않아요. 새 kidsnews_apps-script 로 다시 배포해 주세요.');
+        throw new Error((data && data.message) || '확인에 실패했어요.');
+      }
+      if(data.token) kidsnewsSyncCfg.token = String(data.token);
+      kidsnewsSyncCfg.lastAt = now;
+      kidsnewsSyncSave();
+      const reads = Array.isArray(data.reads) ? data.reads : [];
+      const today = kidsnewsTodayKey();
+      if(kidsnewsSheetIdsDate !== today){ kidsnewsSheetIdsDate = today; kidsnewsSheetIds = new Set(); }
+      const ids = reads.filter(r => r && !r.deleted && r.date === today)
+                       .map(r => String(r.id || '')).filter(Boolean);
+      /* 오늘 읽은 기사는 더하기만 한다(다른 기기에서 지운 기록으로 받은 XP 를 되돌리지 않는다) */
+      ids.forEach(id => kidsnewsSheetIds.add(id));
+      kidsnewsSheetIdsSave();
+      const n = kidsnewsSheetIds.size;                 // 오늘 시트에서 확인한 기사(더하기만 한 누적)
+      kidsnewsSheetCount = n;
+      kidsnewsSheetLast = n > 0 ? 'on' : 'empty';
+      kidsnewsSheetErr = '';
+      out.ok = true;
+      out.count = n;
+      return out;
+    }catch(err){
+      const msg = err && err.name === 'AbortError'
+        ? '서버 응답이 늦어요. 잠시 뒤 다시 시도해 주세요.'
+        : (err && err.message) || '네트워크를 확인해 주세요.';
+      kidsnewsSheetLast = 'error';
+      kidsnewsSheetErr = msg;
+      if(opts.manual) toast('⚠️ ' + msg);
+      return out;
+    }finally{
+      clearTimeout(timer);
+      kidsnewsSheetBusy = false;
+      renderKidsnewsSyncSettings();
+    }
+  })().finally(()=>{ kidsnewsSheetPromise = null; });
+  return kidsnewsSheetPromise;
+}
+
+/* 시트를 한 번 확인하고, 합산이 끝난 뒤 '한 번만' 보상을 판정한다.
+   돌려주는 값 { ok, count, filled, delta } — filled 는 이번 확인으로 미션을 새로 채웠다는 뜻. */
 async function kidsnewsSheetCheck(opts){
   opts = opts || {};
   const out = { ok:false, count:0, filled:false, delta:0 };
-  const cfg = kidsnewsSyncCfg;
-  if(!cfg.url) return out;
-  const pass = String(opts.passcode || '').trim();
-  if(!pass && !cfg.token) return out;
-  if(kidsnewsSheetBusy) return out;
-  const now = Date.now();
-  if(!opts.manual && now - kidsnewsSheetAt < KIDSNEWS_SHEET_GAP) return out;
-  kidsnewsSheetAt = now;
-  kidsnewsSheetBusy = true;
-  const payload = {
-    action:'list', app:'kidsnews', v:'3.8.1', device:kidsnewsDeviceId(),
-    payload:{ reads:[], scraps:[], updatedAt:0 }
-  };
-  if(pass) payload.passcode = pass; else payload.token = cfg.token;
-  const ctl = new AbortController();
-  const timer = setTimeout(()=> ctl.abort(), 20000);
-  try{
-    const res = await fetch(cfg.url, {
-      method:'POST',
-      headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body:JSON.stringify(payload),
-      signal:ctl.signal,
-      redirect:'follow',
-      cache:'no-store'
-    });
-    if(!res.ok) throw new Error('HTTP ' + res.status);
-    let data = null;
-    try{ data = await res.json(); }catch(e){ throw new Error('서버 응답을 읽지 못했어요'); }
-    if(!data || data.ok !== true){
-      const code = (data && data.error) || '';
-      if(code === 'unauthorized'){
-        kidsnewsSyncCfg.token = '';
-        kidsnewsSyncSave();
-        throw new Error('가족 동기화 암호가 맞지 않아요. 다시 넣어 주세요.');
-      }
-      if(code === 'setup_required') throw new Error("Apps Script 편집기에서 setupSecurity('가족 암호')를 한 번 실행해 주세요.");
-      if(code === 'too_many_attempts') throw new Error('암호를 여러 번 틀렸어요. 10분 뒤에 다시 시도해 주세요.');
-      /* 아주 예전에 배포한 스크립트는 읽기 전용 확인(action:'list')을 모른다 — 시트는 건드리지 않고 안내만 한다 */
-      if(code === 'unknown_action') throw new Error('웹앱 주소는 맞는데 이 스크립트가 읽기 확인을 지원하지 않아요. 새 kidsnews_apps-script 로 다시 배포해 주세요.');
-      throw new Error((data && data.message) || '확인에 실패했어요.');
-    }
-    if(data.token) kidsnewsSyncCfg.token = String(data.token);
-    kidsnewsSyncCfg.lastAt = now;
-    kidsnewsSyncSave();
-    const reads = Array.isArray(data.reads) ? data.reads : [];
-    const today = kidsnewsTodayKey();
-    if(kidsnewsSheetIdsDate !== today){ kidsnewsSheetIdsDate = today; kidsnewsSheetIds = new Set(); }
-    const ids = reads.filter(r => r && !r.deleted && r.date === today)
-                     .map(r => String(r.id || '')).filter(Boolean);
-    /* 오늘 읽은 기사는 더하기만 한다(다른 기기에서 지운 기록으로 받은 XP 를 되돌리지 않는다) */
-    ids.forEach(id => kidsnewsSheetIds.add(id));
-    kidsnewsSheetIdsSave();
-    const n = kidsnewsSheetIds.size;                 // 오늘 시트에서 확인한 기사(더하기만 한 누적)
-    kidsnewsSheetCount = n;
-    kidsnewsSheetLast = n > 0 ? 'on' : 'empty';
-    kidsnewsSheetErr = '';
-    out.ok = true;
-    out.count = n;
-    if(n > 0){
-      await kidsnewsFeedEnsure();                     // 기사 ID·전체 수를 먼저 확보한 뒤 한 번에 판정한다
-      const res = kidsnewsAwardNow();
-      out.delta = res.delta;
-      out.filled = kidsnewsArrived(res);              // 오늘 목표에 못 미쳤으면 XP + 축하 팝업
-    }
-    renderKidsnewsSyncSettings();
-    return out;
-  }catch(err){
-    const msg = err && err.name === 'AbortError'
-      ? '서버 응답이 늦어요. 잠시 뒤 다시 시도해 주세요.'
-      : (err && err.message) || '네트워크를 확인해 주세요.';
-    kidsnewsSheetLast = 'error';
-    kidsnewsSheetErr = msg;
-    renderKidsnewsSyncSettings();
-    if(opts.manual) toast('⚠️ ' + msg);
-    return out;
-  }finally{
-    clearTimeout(timer);
-    kidsnewsSheetBusy = false;
-    renderKidsnewsSyncSettings();
+  const got = await kidsnewsSheetPull(opts);
+  out.ok = !!got.ok;
+  out.count = got.count || 0;
+  if(got.ok && out.count > 0){
+    await kidsnewsFeedEnsure();                        // 기사 ID·전체 수를 먼저 확보한 뒤 한 번에 판정한다
+    const res = kidsnewsAwardNow();
+    out.delta = res.delta;
+    out.filled = kidsnewsArrived(res);                 // 오늘 목표에 못 미쳤으면 XP + 축하 팝업
   }
+  renderKidsnewsSyncSettings();
+  return out;
 }
 
 /* 신문을 읽었는지 보는 한 곳 — ① 이 기기의 기록(빠른 경로) ② 부모가 연결한 시트
    v3.11.0 — 오늘 목표(+2)를 다 받을 때까지 계속 본다. 미션 기사로 +1 을 받은 뒤에도
-   기사 3편을 채우면 +1 이 더 쌓이고, 별도 PWA(WebAPK)에서 읽은 3편은 시트로 받아 +2 가 된다. */
+   기사 3편을 채우면 +1 이 더 쌓이고, 별도 PWA(WebAPK)에서 읽은 3편은 시트로 받아 +2 가 된다.
+   v3.11.0-fix — 시트에 붙어 있는 기기에서는 ①만 보고 먼저 +1 을 주지 않고, 시트 응답까지 기다려
+   합산한 결과로 한 번에 판정한다. (이 기기에 1편 + 시트에 2편이어도 +1 팝업이 두 번 뜨지 않는다.
+   이 기기 기록만으로 이미 3편이면 시트에 묻지 않고 바로 +2 팝업을 띄운다.) */
 let kidsnewsSyncBusy = false;
+const KIDSNEWS_SHEET_WAIT = 6000;                  // 복귀 직후 팝업이 늦지 않게 시트 응답은 최대 6초만 기다린다
 async function syncKidsnewsMission(quiet){
   try{
     if(!newsNeedMore()) return false;                  // 오늘 목표(+2)를 다 받았다 — 더 볼 것이 없다
     if(kidsnewsSyncBusy) return false;
     const haveLocal = kidsnewsLocalIds().length > 0;
-    if(!haveLocal && !kidsnewsSheetIds.size){
-      /* ② 별도 PWA(WebAPK)에서는 localStorage 가 갈라진다 — 30초에 한 번만 시트에 묻는다 */
-      if(kidsnewsSyncCfg.url && kidsnewsSyncCfg.token) kidsnewsSheetCheck({ quiet:!!quiet });
-      return false;
-    }
+    const canSheet = !!(kidsnewsSyncCfg.url && kidsnewsSyncCfg.token);
+    if(!haveLocal && !kidsnewsSheetIds.size && !canSheet) return false;
     kidsnewsSyncBusy = true;
-    await kidsnewsFeedEnsure();                        // 기사 ID·전체 수를 먼저 확보한 뒤 한 번에 판정
+    await kidsnewsFeedEnsure();                        // 기사 ID·전체 수를 먼저 확보
+    if(canSheet && kidsnewsTargetNow() < 2){
+      await Promise.race([
+        kidsnewsSheetPull({ quiet:!!quiet }),
+        new Promise(done => setTimeout(done, KIDSNEWS_SHEET_WAIT))
+      ]);
+    }
     const res = kidsnewsAwardNow();
     const celebrated = kidsnewsArrived(res);
-    /* 아직 기사 3편이 안 됐으면 다른 기기 기록도 30초 간격으로 계속 확인한다 */
-    if(newsNeedMore() && kidsnewsSyncCfg.url && kidsnewsSyncCfg.token) kidsnewsSheetCheck({ quiet:!!quiet });
     return celebrated;
   }catch(e){ return false; }
   finally{ kidsnewsSyncBusy = false; }
