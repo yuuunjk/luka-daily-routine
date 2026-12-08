@@ -4,6 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>LUKA DAILY ROUTINE</title>
+<!-- 2026-12-08 — 🔄 아래로 당겨 새로고침해도 보던 탭 그대로 (사용자 요청 "모든 앱에서 새로고침하고 나면 새로고침 당겼던 페이지가 그대로 다시 뜨게 해줘")
+     · 보던 상단 탭(🏠 루틴 · 📚 오늘의 공부 · 🏥 포켓몬센터 미션 · 📕 도감 · 📘 설명서)과 도감 필터를
+       localStorage 'luka.routine.tab.v1' 에 적어 두고, 앱을 열 때 그 탭으로 되돌린다.
+     · 값이 없거나 낯선 탭 이름이면 늘 쓰던 루틴 탭으로 안전하게 돌아간다. 루틴 기록·도감·강화권(LS_KEY)은 손대지 않는다.
+     · 앱 버전(APP_VERSION v3.11.0)과 화면은 그대로다 — 화면 자리만 기억한다. -->
 <!-- v3.11.0 — 📰 신문 강화 XP 를 두 단계로 (사용자 요청 2026-12-07 · 라이브 배포본)
      "미션 기사 완료하면 강화xp 1개, 3개 읽고 퀴즈까지 완료하면 강화xp 2개 (단신과 사진은 빼도 됨.)"
      · 목표 XP = 3편 이상 완료 ? 2 : (미션 기사 완료 ? 1 : 0) — 지금까지 준 XP 와의 차액(delta)만 준다.
@@ -11505,6 +11510,7 @@ document.getElementById('dexPills').addEventListener('click', e=>{
   document.querySelectorAll('#dexPills .fpill').forEach(el => el.classList.toggle('active', el === b));
   renderDex();
   document.getElementById('dexGrid').scrollTop = 0;
+  saveTabState();
 });
 let dexSearchT = null;
 document.getElementById('dexSearch').addEventListener('input', e=>{
@@ -13621,7 +13627,27 @@ function renderSheetSettings(){
 /* ---------- tabs ---------- */
 const TAB_IDS = { dash:'tabDash', study:'tabStudy', center:'tabCenter', dex:'tabDex', guide:'tabGuide' };
 let curTab = 'dash';
+/* ---------- 🔄 새로고침해도 보던 탭 그대로 (2026-12-08) ----------
+   폰에서 아래로 당겨 새로고침하면 화면이 처음부터 다시 그려져 늘 루틴 탭으로 돌아간다.
+   보던 상단 탭과 도감 필터를 localStorage 'luka.routine.tab.v1' 에 적어 두고 다시 열 때 그 탭으로.
+   (루틴 기록·도감·강화권은 원래 쓰던 LS_KEY 그대로다 — 이 키는 화면 자리만 담는다.) */
+const TAB_KEY = 'luka.routine.tab.v1';
+const TAB_KEYS = Object.keys(TAB_IDS);
+const DEX_FILTERS = ['all','caught','rare','legend'];
+function readTabState(){
+  try{ const o = JSON.parse(localStorage.getItem(TAB_KEY) || 'null'); return (o && typeof o === 'object') ? o : null; }catch(e){ return null; }
+}
+function saveTabState(){
+  try{
+    localStorage.setItem(TAB_KEY, JSON.stringify({
+      tab: TAB_KEYS.indexOf(curTab) >= 0 ? curTab : 'dash',
+      dex: DEX_FILTERS.indexOf(dexFilter) >= 0 ? dexFilter : 'all',
+      at: Date.now()
+    }));
+  }catch(e){}
+}
 function showTab(key){
+  if(TAB_KEYS.indexOf(key) < 0) key = 'dash';
   curTab = key;
   Object.keys(TAB_IDS).forEach(k => document.getElementById(TAB_IDS[k]).classList.toggle('active', k === key));
   document.getElementById('tasks').style.display = key === 'dash' ? '' : 'none';   // v66 — 휴식 화면은 #tasks.has-rest(block)로 보여 준다
@@ -13638,6 +13664,7 @@ function showTab(key){
   renderMealBar();                     // v91 — 다른 탭으로 가면 🍚 칩도 함께 숨는다
   renderMind();                        // v97-2 — 돌아왔을 때 세 칸 상태를 다시 맞춘다
   if(key === 'dash'){ requestAnimationFrame(fitAffirm); requestAnimationFrame(fitRestPanel); }   // v66 — 숨어 있던 사이 높이가 바뀌었을 수 있다
+  saveTabState();          /* 🔄 새로고침해도 이 탭 그대로 */
 }
 Object.keys(TAB_IDS).forEach(k => document.getElementById(TAB_IDS[k]).addEventListener('click', ()=>showTab(k)));
 document.getElementById('selfBtn').addEventListener('click', selfToggle);
@@ -16172,6 +16199,16 @@ renderMission();
 renderHeaderXp();
 renderClock(); renderProgress();
 updateSoundBtn();
+/* 🔄 새로고침 전에 보던 상단 탭·도감 필터를 되돌린다 (값이 없거나 낯선 탭이면 루틴 탭 그대로) */
+(function restoreTab(){
+  const s = readTabState();
+  if(!s) return;
+  if(DEX_FILTERS.indexOf(s.dex) >= 0 && s.dex !== 'all'){
+    dexFilter = s.dex;
+    document.querySelectorAll('#dexPills .fpill').forEach(el => el.classList.toggle('active', el.dataset.f === dexFilter));
+  }
+  if(s.tab && s.tab !== 'dash' && TAB_KEYS.indexOf(s.tab) >= 0) showTab(s.tab);
+})();
 renderFruitBadge();     // 🎃 v47 — 상단 파트너 카드의 보유 과일 배지
 curPartnerSleep = null; syncPartnerSleep();   // v96 시안 — 처음 그릴 때도 밤 화면이면 몬스터볼
 /* ---------- 구글 시트 동기화 — 처음 한 번, 탭에 들어올 때마다, 30초마다 ---------- */
