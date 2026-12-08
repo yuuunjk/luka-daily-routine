@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>LUKA DAILY ROUTINE</title>
+<!-- 2026-12-08 — ⏱️ 원격 윤박사 타임머신 신호 확인을 30초 → 5초 (사용자 요청 "[#36082] 올려.")
+     · RTM_POLL_MS = 5 * 1000 — 엄마가 routine-check 에서 [⏳ 이 날 윤박사 타임머신 열어주기] 를 누른 뒤
+       태블릿에 안내 팝업이 뜨기까지 최대 5초 안에 보이게 한다.
+     · 호출 가드는 그대로다: document.hidden · 앱 OFF(잠금) · 자는 시간(휴식 화면 밤·새벽) · 다른 창이 떠 있을 때 ·
+       20분 미루기 · rtmBusy(응답 전 재호출 방지) 중에는 요청하지 않으므로 대기 중에 5초마다 계속 부르지는 않는다.
+     · 앱 버전(APP_VERSION v3.11.0)은 그대로 — 확인 주기만 바꾼 배포다. -->
 <!-- 2026-12-08 — 🔄 아래로 당겨 새로고침해도 보던 탭 그대로 (사용자 요청 "모든 앱에서 새로고침하고 나면 새로고침 당겼던 페이지가 그대로 다시 뜨게 해줘")
      · 보던 상단 탭(🏠 루틴 · 📚 오늘의 공부 · 🏥 포켓몬센터 미션 · 📕 도감 · 📘 설명서)과 도감 필터를
        localStorage 'luka.routine.tab.v1' 에 적어 두고, 앱을 열 때 그 탭으로 되돌린다.
@@ -42,7 +48,7 @@
        그 신호가 드라이브 백업 폴더의 **예약 날짜 파일**(luka-backup-2099-12-31.json)에 담긴다.
        (스크립트를 새로 붙여 넣지 않아도 되게 이미 있는 backupSave·backupGet 만 쓴다.
         예약 날짜 파일은 driveNormFile 이 걸러 내므로 백업 목록·최근 백업·복원 어디에도 나오지 않는다.)
-     · 태블릿은 앱을 켤 때 · 다른 앱에서 돌아올 때 30초에 한 번만 신호를 본다.
+     · 태블릿은 앱을 켤 때 · 다른 앱에서 돌아올 때 5초에 한 번만 신호를 본다.
        자는 시간(휴식 화면 밤·새벽)과 앱 OFF(잠금) 때는 보지 않는다.
      · 신호가 있으면 ⏰ 안내 팝업 → [⏳ 지금 도전하기] 로 **부모 비번 없이** 그 날짜 타임머신이 열린다.
        - 오늘 날짜 → 지난날과 같은 타임머신 화면(#rtmDayOv)에 **엄마가 고른 루틴만**(아침·오후·잘 준비 중 1개·2개·3개) 열린다.
@@ -15563,17 +15569,17 @@ document.addEventListener('freeze', ()=>{ driveTouchFlush(); driveFlushNow(); })
    · 신호는 드라이브 백업과 같은 통로를 쓴다.
        GET  backupGet&day=2099-12-31 (JSONP)  → { state:{ targetDay, mode, routines, requestedAt } }
        POST backupSave&day=2099-12-31         → 지우기({ cleared:true }) 도 같은 길
-   · 앱을 켤 때 · 다른 앱에서 돌아올 때 30초에 한 번만 본다. 자는 시간·앱 OFF 때는 보지 않는다.
+   · 앱을 켤 때 · 다른 앱에서 돌아올 때 5초에 한 번만 본다. 자는 시간·앱 OFF 때는 보지 않는다.
    · [⏳ 지금 도전하기] → 부모 비번 없이 그 날짜 타임머신(#rtmDayOv).
        오늘  → 오늘 아침·오후·밤 루틴을 한 화면에 (체크는 오늘 기록에 그대로 · 경험치·보상도 평소 그대로)
        지난날 → 그날 기록에 체크·시각을 남긴다(경험치는 주지 않는다)
    ========================================================= */
 const RTM_SEEN_KEY = 'lukaRemoteTm.seen.v1';
-const RTM_POLL_MS = 30 * 1000;
+const RTM_POLL_MS = 5 * 1000;
 const RTM_SNOOZE_MS = 20 * 60 * 1000;
 const RTM_MAX_AGE_DAYS = 32;                 // 너무 오래된 날짜 신호는 무시한다
 let rtmSig = null;                           // 지금 떠 있는 신호
-let rtmLastAt = 0;                           // 마지막으로 신호를 본 시각 (30초 스로틀)
+let rtmLastAt = 0;                           // 마지막으로 신호를 본 시각 (5초 스로틀)
 let rtmBusy = false;
 let rtmSnoozeUntil = 0;
 let rtmDayOn = null;                         // { iso, key, mode, keys, doneOnce } — 지난날 타임머신 화면
@@ -15914,7 +15920,7 @@ function rtmCloseDay(){
   }
   document.addEventListener('keydown', e => { if(e.key === 'Escape' && rtmShown('rtmDayOv')) rtmCloseDay(); });
 })();
-/* 앱을 켠 뒤 한 번 · 다른 앱에서 돌아올 때 · 30초마다 — 자는 시간·잠금 상태는 rtmCheck 가 거른다 */
+/* 앱을 켠 뒤 한 번 · 다른 앱에서 돌아올 때 · 5초마다 — 자는 시간·잠금 상태는 rtmCheck 가 거른다 */
 setTimeout(() => { try{ rtmCheck(true); }catch(e){} }, 2600);
 setInterval(() => { try{ rtmCheck(false); }catch(e){} }, RTM_POLL_MS);
 document.addEventListener('visibilitychange', () => { if(!document.hidden){ try{ rtmCheck(true); }catch(e){} } });
