@@ -7,6 +7,8 @@
 <!-- 2026-12-08 — ⏱️ 원격 윤박사 타임머신 신호 확인을 30초 → 5초 (사용자 요청 "[#36082] 올려.")
      · RTM_POLL_MS = 5 * 1000 — 엄마가 routine-check 에서 [⏳ 이 날 윤박사 타임머신 열어주기] 를 누른 뒤
        태블릿에 안내 팝업이 뜨기까지 최대 5초 안에 보이게 한다.
+     · 확인 주기와 스로틀이 같은 5초라, 타이머가 몇 ms 일찍 터치면 통째로 한 번을 건너뛰어 10초가 된다.
+       RTM_POLL_TOL_MS(250ms)만큼 여유를 두어 실제로 5초마다 확인한다(실측 5.0초).
      · 호출 가드는 그대로다: document.hidden · 앱 OFF(잠금) · 자는 시간(휴식 화면 밤·새벽) · 다른 창이 떠 있을 때 ·
        20분 미루기 · rtmBusy(응답 전 재호출 방지) 중에는 요청하지 않으므로 대기 중에 5초마다 계속 부르지는 않는다.
      · 앱 버전(APP_VERSION v3.11.0)은 그대로 — 확인 주기만 바꾼 배포다. -->
@@ -15576,6 +15578,7 @@ document.addEventListener('freeze', ()=>{ driveTouchFlush(); driveFlushNow(); })
    ========================================================= */
 const RTM_SEEN_KEY = 'lukaRemoteTm.seen.v1';
 const RTM_POLL_MS = 5 * 1000;
+const RTM_POLL_TOL_MS = 250;                 // 5초가 딱 맞아야 하는데, 타이머가 몇 ms 일찍 터지면 통째로 걸러지지 않게 여유를 둔다
 const RTM_SNOOZE_MS = 20 * 60 * 1000;
 const RTM_MAX_AGE_DAYS = 32;                 // 너무 오래된 날짜 신호는 무시한다
 let rtmSig = null;                           // 지금 떠 있는 신호
@@ -15670,7 +15673,7 @@ function rtmCheck(force){
   if(document.hidden) return;
   const now = Date.now();
   if(now < rtmSnoozeUntil) return;
-  if(!force && now - rtmLastAt < RTM_POLL_MS) return;
+  if(!force && now - rtmLastAt < RTM_POLL_MS - RTM_POLL_TOL_MS) return;
   rtmLastAt = now;
   rtmBusy = true;
   rtmFetch((sig) => {
