@@ -13785,6 +13785,13 @@ function hdrReload(){
   try{ saveTabState(); }catch(e){}  /* 보던 탭·도감 필터 */
   hdrReloadSavePomo();              /* 돌고 있는 타이머 */
   reloadWebApp();                   /* 캐시를 건너뛰고 최신 화면으로 다시 연다 */
+  /* 6초 안에 새 화면으로 넘어가지 않았다면(=다시 열지 못했다면) 버튼을 되살린다.
+     새 화면으로 넘어갔을 때는 이 타이머도 함께 사라지니 평소에는 아무 일도 없다. */
+  setTimeout(()=>{
+    const b2 = document.getElementById('refreshBtn');
+    if(b2){ b2.disabled = false; b2.classList.remove('spin'); b2.removeAttribute('aria-busy'); }
+    hdrReloading = false;
+  }, 6000);
 }
 /* 새 화면에서 이어받기 — 값이 낯설거나 다른 날 것이면 조용히 버린다 */
 (function restorePomoAfterHeaderReload(){
