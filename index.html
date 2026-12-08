@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>LUKA DAILY ROUTINE</title>
+<!-- 2026-12-09 — 🔄 헤더 새로고침 버튼을 버튼 묶음의 맨 왼쪽으로 (사용자 요청 "새로고침 버튼이 가장 왼쪽에 오게 해")
+     · 자리는 spacer 바로 뒤 · 🔊 소리 켜짐 왼쪽 — 순서는 🔄 · 🔊 소리 켜짐 · 🟢 ON · ⚙️.
+       (전에는 🔄 가 ⚙️ 오른쪽, 버튼 묶음의 맨 끝이었다.)
+     · 폰 폭(600px 이하)은 spacer 가 숨어 두 줄로 접히므로, 오른쪽 정렬 기준(margin-left:auto)을
+       soundbtn 에서 hdrreload 로 옮겨 네 버튼이 한 묶음으로 오른쪽에 붙게 했다(🔊 와의 사이가 벌어지지 않게).
+     · 버튼 크기·캡슐 규칙(.gear.hdrreload)·hdrReload() 동작·🔴 OFF 화면에서 숨는 동작은 그대로.
+     · 앱 버전(APP_VERSION v3.11.0)은 그대로 — 버튼 자리만 옮긴 배포다. -->
 <!-- 2026-12-08 — 🔄 상단 헤더 우측에 새로고침 버튼 (사용자 요청 "[#36153] 그럼 아이가 할 수 있게 우측 상단 헤더에 새로고침 버튼 하나 만들어줘")
      · ⚙️ 바로 오른쪽에 🔄 를 두었다 — ⚙️와 똑같은 크기·둥근 모양·테두리·높이(같은 .gear 캡슐 규칙을 그대로 쓴다).
        태블릿 가로(1368)·세로(800)·폰(412)에서 헤더 줄이 깨지거나 넘치지 않는다.
@@ -4523,7 +4530,8 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
     header.sky .topstrip .tabs{flex:1 1 100%; overflow-x:auto; scrollbar-width:none;}
     header.sky .topstrip .tabs::-webkit-scrollbar{display:none;}
     header.sky .topstrip .spacer{display:none;}
-    header.sky .topstrip .soundbtn{margin-left:auto;}
+    /* 🔄 가 소리·ON·⚙️ 묶음의 맨 왼쪽에 오므로, 폰에서는 이 묶음째 오른쪽에 붙인다 */
+    header.sky .topstrip .hdrreload{margin-left:auto;}
 
     header.sky .sky-body{flex-wrap:wrap; align-items:flex-start; row-gap:.4em;}
     header.sky .clockbox{flex:1 1 100%;}
@@ -4742,10 +4750,10 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
         <button class="tab" id="tabGuide">📘 설명서</button>
       </div>
       <div class="spacer"></div>
+      <button class="gear hdrreload" id="refreshBtn" type="button" aria-label="새로고침" title="새로고침"><span class="ic" aria-hidden="true">🔄</span></button>
       <button class="soundbtn on" id="soundBtn" type="button" aria-pressed="true" title="효과음 켜기/끄기">🔊 소리 켜짐</button>
       <button class="powerbtn" id="powerBtn" type="button" aria-pressed="true" title="사용 ON · 부모 비밀번호로 끌 수 있어요">🟢 ON</button>
       <button class="gear" id="gearBtn" title="설정">⚙️</button>
-      <button class="gear hdrreload" id="refreshBtn" type="button" aria-label="새로고침" title="새로고침"><span class="ic" aria-hidden="true">🔄</span></button>
     </div>
 
     <div class="sky-body">
