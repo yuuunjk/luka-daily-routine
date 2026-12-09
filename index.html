@@ -6033,7 +6033,7 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
         <span class="phint">백업 파일(.json)은 이 기기에만 저장돼요</span>
       </div>
 
-      <!-- ② 🔐 패턴과 비번 설정 — v3.6.0 부모 잠금(4자리 비번 / 3×3 패턴) · 시트 비번도 함께 인정 -->
+      <!-- ② 🔐 패턴과 비번 설정 — v3.6.0 부모 잠금(4자리 비번 / 3×3 패턴) · v3.12.0 비번을 저장하면 시트 비번 대신 이 비번만 인정 -->
       <div class="setcard">
         <div class="psec first">🔐 패턴과 비번 설정</div>
         <div class="lokstat" id="lockStat">지금은 <b>시트 비번</b>으로 열려요</div>
@@ -6055,7 +6055,7 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
           <button class="pbtn" id="lockPinSave" type="button">저장</button>
           <button class="pbtn" id="lockPinClear" type="button">지우기</button>
         </div>
-        <span class="phint" id="lockPinHint">이 기기에만 저장돼요 · 시트의 '비밀번호' 칸도 그대로 써요</span>
+        <span class="phint" id="lockPinHint">이 기기에 저장돼요 · 저장하면 시트 비번 대신 이 비번만 써요</span>
 
         <div class="pssub">〰️ 3×3 패턴 <span class="pbadge" id="lockPatBadge">미등록</span></div>
         <div class="pgrid">
@@ -13900,7 +13900,8 @@ function currentBattlePin(){
   return currentPin();
 }
 /* 🔐 v3.6.0 — 앱에서 직접 등록한 4자리 비번 / 3×3 패턴과 비상 비번.
-   · 등록한 값은 시트 비번(부모·배틀)과 **함께** 인정한다 — 어느 쪽으로도 잠금이 열린다.
+   · v3.12.0 — 등록한 4자리 비번이 있으면 **그 비번만** 인정한다(시트 비번은 막힌다).
+     비번이 없을 때(미등록·지우기)만 시트 비번(부모·배틀)으로 연다.
    · 비상 비번은 부모 확인·배틀·설정 잠금 어디서나 통한다. 화면에는 절대 쓰지 않는다. */
 const EMERGENCY_PIN = '1004';
 function localLockPin(){
@@ -13914,9 +13915,9 @@ function pinAccepts(v, target){
   if(!s) return false;
   if(s === EMERGENCY_PIN) return true;                       // ⛑️ 비상 비번
   const lp = localLockPin();
-  if(lp && s === lp) return true;                            // ⚙️ 설정에서 정한 4자리 비번
+  if(lp) return s === lp;                                    // ⚙️ 설정에서 정한 4자리 비번만 (시트 비번은 막힌다)
   const expected = (target === 'battle') ? currentBattlePin() : currentPin();
-  return !!expected && s === String(expected);               // 시트 비번
+  return !!expected && s === String(expected);               // 시트 비번 (등록한 비번이 없을 때만)
 }
 function patternAccepts(code){
   const saved = localLockPattern();
@@ -14432,7 +14433,8 @@ function submitPin(){
     pinInput.focus({ preventScroll: true });
     return;
   }
-  /* 🔐 v3.6.0 — 비상 비번·설정 비번·시트 비번 중 하나라도 맞으면 통과 */
+  /* 🔐 v3.6.0 — 비상 비번·설정 비번·시트 비번 중 하나라도 맞으면 통과
+     (v3.12.0 — 설정 비번이 등록돼 있으면 pinAccepts 가 그 비번만 인정한다) */
   if(pinAccepts(v, pinTarget)){ passPin(); return; }
   const expected = pinExpectedValue();
   if(!expected && !localLockPin()){
@@ -14664,7 +14666,8 @@ panel.querySelector('.ptabs').addEventListener('keydown', e=>{
 });
 
 /* ---------- 🔐 v3.6.0 — 부모 잠금: 4자리 비번 / 3×3 패턴 ----------
-   · 설정에서 정한 비번·패턴은 잠금 창에서 바로 쓰고, 시트 비번과 함께 인정된다.
+   · 설정에서 정한 비번·패턴은 잠금 창에서 바로 쓴다. 4자리 비번을 등록하면 그 비번만 인정되고
+     시트 비번은 막힌다(v3.12.0). 비번을 지우면 다시 시트 비번으로 연다.
    · 패턴은 3×3 점을 4개 이상 **두 번** 그려야 저장된다(등록 창). */
 function lockTypeLabel(t){ return t === 'pattern' ? '3×3 패턴' : t === 'both' ? '비번 + 패턴' : '4자리 비번'; }
 function renderLockSettings(){
