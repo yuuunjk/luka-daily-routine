@@ -4,12 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>LUKA DAILY ROUTINE</title>
-<!-- 2026-12-13 — 🍚 등교루틴은 '7시 50분 전에 식사를 끝냈어요!' — 아침 식사를 07:50 전에 끝낸 날에만
+<!-- 2026-12-13 — 🍚 등교루틴은 '7시 50분 전에 식사를 끝냈어요!' — 아침 식사를 07:50 까지(07:50 포함) 끝낸 날에만
      (사용자 요청 "식사에 집중했어요 말고, 7시 50분 전에 식사를 끝냈어요! 로 바꿔줘. 아침식사가 7시 50분 전에만
       끝났을 때 눌러. 이 버튼은 꼭 7:50 전에 하지 않아도 돼. 우선 이건 등교루틴에만 적용되도록 해.")
      · 등교루틴(modeId === 'school') 아침 화면의 #mealBtn 문구만 '🍚 7시 50분 전에 식사를 끝냈어요!' 로 바뀐다.
        방과후·공휴일·방학은 예전 '🍚 식사에 집중했어요' 그대로, 제한 시간도 없다.
-     · 판정은 **누르는 지금 시각이 아니라** '아침 식사' 카드를 누른 시각(slotTimes) — 07:49 까지만 인정(07:50 은 제외).
+     · 판정은 **누르는 지금 시각이 아니라** '아침 식사' 카드를 누른 시각(slotTimes) — 07:50 까지 인정(07:51 부터 잠금).
+       (12-13 밤: 07:49 까지였던 것을 '07:50 까지'로 넓혔다 — 문구는 그대로.)
        아침을 다 끝내고 오후에 [🕘 지난 모험]으로 다시 열어 눌러도 그대로 받는다.
      · 조건이 없으면 .locked 로 흐리게 보이고 aria-disabled=true, 누르면 안내 토스트만 — XP 는 그대로 0.
      · 아침 식사 체크를 풀어 조건이 깨지면 준 보너스(⚡+1·mealDates·bonusTimes.meal)도 함께 회수한다.
@@ -4992,7 +4993,7 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
          루틴 완료 판정과는 따로 — 체크해도 아침 루틴 카드는 그대로, 강화 XP +1 만 준다. -->
     <div class="mealbar" id="mealBar" hidden>
       <!-- v3.8.0 — 🏫 등교루틴에서는 문구가 '🍚 7시 50분 전에 식사를 끝냈어요!' 로 바뀌고,
-           아침 식사를 07:50 전에 끝낸 날에만 누를 수 있다(누르는 지금 시각은 상관없다 —
+           아침 식사를 07:50 까지(07:50 포함) 끝낸 날에만 누를 수 있다(누르는 지금 시각은 상관없다 —
            지난 모험으로 아침을 다시 열어 오후에 눌러도 된다). 문구·잠금은 renderMealBar() 가 맞춘다.
            방과후·공휴일·방학은 예전 문구 그대로 아무 때나 누를 수 있다. -->
       <button class="self-chip meal" id="mealBtn" type="button" aria-pressed="false"
@@ -12147,20 +12148,22 @@ function selfToggle(){
    체크를 풀면 같은 저울에서 강화 XP 를 한 칸 돌려준다(8칸 = 강화권 1장).
    아침 루틴 화면(지난 모험·미리 하기로 연 아침 포함)에서만 보인다.
    v3.8.0 — 등교루틴은 이 칩이 '🍚 7시 50분 전에 식사를 끝냈어요!' 가 되고, 아침 식사 카드를
-   07:50 전에 누른 날에만 준다(아래 mealEarlyOk). 체크를 풀어 조건이 깨지면 준 보너스도 회수한다. */
+   07:50 까지 누른 날에만 준다(아래 mealEarlyOk). 체크를 풀어 조건이 깨지면 준 보너스도 회수한다. */
 function mealDates(){
   if(!Array.isArray(state.study.mealDates)) state.study.mealDates = [];
   return state.study.mealDates;
 }
 function isMealChecked(){ return mealDates().includes(todayKey()); }
-/* ---------- v3.8.0 — 🏫 등교루틴은 '07:50 전에 아침 식사를 끝냈을 때'만 ----------
+/* ---------- v3.8.0 — 🏫 등교루틴은 '07:50 까지 아침 식사를 끝냈을 때'만 ----------
    사용자 요청(2026-12-13): "식사에 집중했어요 말고, 7시 50분 전에 식사를 끝냈어요! 로 바꿔줘.
    아침식사가 7시 50분 전에만 끝났을 때 … 이 버튼은 꼭 7:50 전에 하지 않아도 돼.
    아침식사가 아침 7시 50분 전에 끝났을 경우에만 해당해. 우선 이건 등교루틴에만 적용되도록 해."
    → 판정 기준은 **누르는 지금 시각이 아니라** '아침 식사' 카드를 누른 시각(slotTimes, v3.9.0 기록)이다.
      그래서 07:45 에 끝냈으면 오후에 지난 모험으로 아침을 다시 열어 눌러도 된다.
-     아침 식사를 아직 안 했거나 07:50 이후에 눌렀으면 잠긴다. 다른 모드는 예전처럼 제한이 없다. */
-const MEAL_CUTOFF_MIN = 7*60 + 50;        // 07:50 — 이 시각 '전'에 끝낸 날만
+     아침 식사를 아직 안 했거나 07:51 이후에 눌렀으면 잠긴다. 다른 모드는 예전처럼 제한이 없다.
+   v3.8.0 (12-13 밤) — 경계를 '07:50 포함'으로 넓혔다: 07:50 에 끝낸 날도 인정하고, 07:51 부터 잠근다.
+     그래서 판정은 hh*60+mm <= 470 (즉 < 471) 이다. 화면 문구·토스트는 예전 그대로 둔다. */
+const MEAL_CUTOFF_MIN = 7*60 + 50;        // 07:50 — 이 시각 '까지'(07:50 포함) 끝낸 날만, 07:51 부터 잠금
 function morningMealIdx(){
   const R = ROUTINES.morning;
   if(!R || !Array.isArray(R.tasks)) return -1;
@@ -12176,13 +12179,14 @@ function mealDoneTime(){
   const m = /^(\d{1,2}):(\d{2})$/.exec(t);
   return m ? t : null;
 }
-/* 등교루틴에서 07:50 전에 끝냈는지 — 지금 시각과는 상관없다 */
+/* 등교루틴에서 07:50 까지(07:50 포함) 끝냈는지 — 지금 시각과는 상관없다.
+   경계: 07:50 완료 → 인정(470 <= 470) · 07:51 완료 → 잠금(471 > 470) */
 function mealEarlyOk(){
   if(modeId !== 'school') return false;
   const t = mealDoneTime();
   if(!t) return false;
   const p = t.split(':');
-  return (Number(p[0]) * 60 + Number(p[1])) < MEAL_CUTOFF_MIN;
+  return (Number(p[0]) * 60 + Number(p[1])) <= MEAL_CUTOFF_MIN;
 }
 /* 등교루틴 칩을 눌렀을 때 — 조건이 깨졌으면 XP 없이 짧은 안내만 */
 function mealLockedNow(){ return modeId === 'school' && !isMealChecked() && !mealEarlyOk(); }
@@ -12204,7 +12208,7 @@ function mealToggle(){
   const i = a.indexOf(k);
   if(i >= 0){ a.splice(i, 1); decrementSelfProgress('meal'); bonusTimeSet('meal', ''); }
   else{
-    /* v3.8.0 — 등교루틴은 아침 식사를 07:50 전에 끝낸 날에만. 누르는 지금 시각은 보지 않는다. */
+    /* v3.8.0 — 등교루틴은 아침 식사를 07:50 까지 끝낸 날에만. 누르는 지금 시각은 보지 않는다. */
     if(mealLockedNow()){
       sad();
       toast('아침 식사를 7시 50분 전에 끝냈을 때만 누를 수 있어요!');
@@ -12225,7 +12229,7 @@ function renderMealBar(){
   const btn = document.getElementById('mealBtn');
   const on = isMealChecked();
   /* v3.8.0 — 등교루틴만 문구가 '7시 50분 전에 식사를 끝냈어요!' 로 바뀌고,
-     아침 식사를 07:50 전에 끝내지 못한 날은 잠긴 모습(.locked)이 된다. */
+     아침 식사를 07:50 까지 끝내지 못한 날(07:51 이후 완료)은 잠긴 모습(.locked)이 된다. */
   const school = (modeId === 'school');
   const lb = document.getElementById('mealLabel');
   const lbTx = school ? '🍚 7시 50분 전에 식사를 끝냈어요!' : '🍚 식사에 집중했어요';
