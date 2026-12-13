@@ -4,6 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>LUKA DAILY ROUTINE</title>
+<!-- 2026-12-14 — 💬 말풍선 문장 줄바꿈 정리 (사용자 요청 "루틴앱 말풍선 문장 줄바꿈 정리")
+     · 체육관 팝업 문구는 **문장과 문장 사이**에서만 끊는다(<br>). 그냥 두면 말풍선 폭에 걸쳐
+       '강화를 통해 / 배틀을', '문을 / 열어!', '마쳤어! 다음 / 주말에' 처럼 어절 중간이나 다음 문장
+       첫 어절만 다음 줄로 떨어졌다. 대상 = 개관 예고·휴관·마감·주말 마침·30마리 개관 예고·오늘 할 일 게이트.
+     · 말풍선 글자칸을 넓히고(.bsgcard 720 → 780px), 글자 최대 크기를 25 → 23.5px 로 살짝 낮춰
+       문장 하나가 한 줄에 앉게 했다(1368×855 말풍선 488 → 548px · 800×1280 468 → 516px).
+       폰 폭(≤620px)은 한 칸 카드라 글자칸이 292px 뿐이라 20px 까지 줄여 문장이 통으로 들어간다.
+     · 말풍선 공통 CSS = word-break:keep-all + overflow-wrap:anywhere(.bsgbub · .wbbub · .affirm-tx)
+       + text-wrap:pretty(마지막 줄에 낱말·이모지 하나만 남는 '고아 줄' 방지, 미지원 브라우저는 그냥 무시).
+     · 날씨 브리핑 말풍선(.wbbub)도 폰 폭에서 20px 까지 줄여 '하교할 때 비 / 온대!' 로 끊기던 것을 고쳤다.
+     · 문구·동작·규칙은 그대로. APP_VERSION v3.8.0 유지(보수적 버전 원칙) · sw.js 없음. -->
 <!-- 2026-12-13 — ⚔️ 배틀 입장 규칙 개정: '오픈 기념(등록 다음 날 평일 1일)' 울 폐지 → 30마리 달성한 주의 **토요일**부터
      (사용자 요청 "루틴앱 ⚔️ 배틀 입장 규칙도 함께 수정해 주세요")
      · 도감 30마리 미만 = 그대로 'locked' (시트 '배틀비번' — 없으면 부모 비번).
@@ -1944,12 +1955,13 @@
     background:#fff0c2;border:2px solid #ffdf8e;border-radius:999px;padding:1px 8px;white-space:nowrap;}
   .wbsay{min-width:0;display:flex;flex-direction:column;}
   .wbbub{position:relative;background:#fff;border:3px solid #f0e2bd;border-radius:22px;padding:13px 18px;
-    box-shadow:0 8px 18px rgba(120,100,60,.10);color:#3b2f20;word-break:keep-all;}
+    box-shadow:0 8px 18px rgba(120,100,60,.10);color:#3b2f20;word-break:keep-all;overflow-wrap:anywhere;}
+    /* 2026-12-14 — keep-all(띄어쓰기에서만 줄바꿈) + anywhere(긴 낱말만 비상적으로 끊기) */
   .wbbub::before{content:'';position:absolute;left:-16px;top:36px;border-width:12px 16px 12px 0;border-style:solid;
     border-color:transparent #f0e2bd transparent transparent;}
   .wbbub::after{content:'';position:absolute;left:-10px;top:39px;border-width:9px 12px 9px 0;border-style:solid;
     border-color:transparent #fff transparent transparent;}
-  .wbbub .big{display:block;font-size:clamp(16px,2.8vh,24px);font-weight:900;line-height:1.36;letter-spacing:-.4px;}
+  .wbbub .big{display:block;font-size:clamp(16px,2.8vh,24px);font-weight:900;line-height:1.36;letter-spacing:-.4px;text-wrap:pretty;}
   .wbbub .big u{text-decoration:none;background:linear-gradient(transparent 58%, #ffe08e 58%);padding:0 2px;}
   .wbbub .small{display:block;font-size:clamp(11.5px,1.9vh,15.5px);color:#8a7a66;font-weight:900;margin-top:3px;line-height:1.35;}
   .wbbub .small:empty{display:none;}
@@ -2036,6 +2048,9 @@
     .wbfoot .note{flex:1 1 100%;}
     .wbbtn{min-width:100%;margin-left:0;}
   }
+  /* 2026-12-14 — 폰 폭에서는 날씨 문장도 20px 까지 줄인다. 24px 로 두면
+     '하교할 때 비 / 온대!' 처럼 서술어가 다음 줄로 끊겼다(412 실측). */
+  @media (max-width:620px){ .wbbub .big{font-size:clamp(15px,4.9vw,21px);} }
   /* 낮은 화면(1024×600 등) — 세로 여백·그림·글자를 줄여 스크롤 없이 들어가게 */
   @media (max-height:700px) and (min-width:901px){
     .wbcard{padding:14px 20px 16px;}
@@ -2123,8 +2138,10 @@
      배틀이 비밀번호 없이 열리는 날(30마리 달성한 주의 토·일 · 그 뒤 주말)에 오늘의 공부가 남아 있을 때만 뜬다.
      배틀 창(.btModal)과 같은 크림·검정 테두리 톤 — 파트너가 말을 거는 작은 카드. */
   .bsgov{z-index:58;background:rgba(22,34,52,.74);}
+  /* 2026-12-14 — 카드 폭 720 → 780px: 문장 하나가 한 줄에 들어가도록 글자칸을 넓혔다
+     (1368×855 말풍선 488 → 548px · 800×1280 468 → 516px). */
   .bsgcard{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 16px;align-items:center;
-    width:min(720px, calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;
+    width:min(780px, calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;
     padding:20px 22px 18px;border:3px solid #2b3445;border-radius:26px;
     background:linear-gradient(180deg,#fffdf7 0%,#fff8ea 100%);
     box-shadow:0 20px 50px rgba(10,16,30,.5), inset 0 0 0 3px rgba(255,255,255,.7);
@@ -2134,14 +2151,23 @@
     background:radial-gradient(circle,rgba(255,226,130,.6),rgba(255,226,130,0) 70%);}
   .bsgart{position:relative;z-index:1;width:100%;height:100%;object-fit:contain;
     filter:drop-shadow(0 8px 10px rgba(60,40,0,.22));}
+  /* 2026-12-14 — 말풍선 문장이 낱말 중간에서 끊기지 않게 keep-all + anywhere 를 함께 둔다.
+     keep-all = 띄어쓰기에서만 줄을 바꾼다(한 낱말·한 어절이 쪼개지지 않는다).
+     overflow-wrap:anywhere = 띄어쓰기 없이 아주 긴 덩어리(긴 영문·숫자)만 창 밖으로 넘치지 않게 비상용으로 끊는다. */
   .bsgbub{position:relative;background:#fff;border:3px solid #ecd7a6;border-radius:20px;padding:10px 16px 12px;
-    box-shadow:0 8px 18px rgba(120,100,60,.14);color:#3b2f20;word-break:keep-all;}
+    box-shadow:0 8px 18px rgba(120,100,60,.14);color:#3b2f20;word-break:keep-all;overflow-wrap:anywhere;}
   .bsgbub::before,.bsgbub::after{content:'';position:absolute;width:0;height:0;border-style:solid;border-color:transparent;}
   .bsgbub::before{left:-16px;top:50%;margin-top:-9px;border-width:9px 16px 9px 0;border-right-color:#ecd7a6;}
   .bsgbub::after{left:-11.5px;top:50%;margin-top:-5.6px;border-width:5.6px 12.6px 5.6px 0;border-right-color:#fff;}
   .bsgbub .from{display:inline-block;font-size:12px;font-weight:900;color:#9a7a2e;background:#fff3d6;
     border:1.5px solid #f0e2bd;border-radius:999px;padding:0 8px;margin-bottom:5px;}
-  .bsgbub .big{display:block;font-size:clamp(18px,2.9vh,25px);font-weight:900;line-height:1.36;letter-spacing:-.4px;}
+  /* 2026-12-14 — 문장 한 개가 한 줄에 앉도록 글자 최대 크기를 25 → 23.5px 로 살짝 낮췄다.
+     25px 에서는 '루카야! 포켓몬 체육관은 주말(토·일)에만 문을 열어!'(534px)가 말풍선(520px)보다
+     14px 넓어 마지막 '열어!'만 다음 줄로 떨어졌다(1368×855 실측). */
+  .bsgbub .big{display:block;font-size:clamp(17px,2.8vh,23.5px);font-weight:900;line-height:1.36;letter-spacing:-.4px;
+    text-wrap:pretty;}   /* 2026-12-14 — 마지막 줄에 낱말·이모지 하나만 남는 '고아 줄'을 줄인다(지원 안 되면 그냥 무시) */
+  /* 2026-12-14 — 강조한 '주말(토·일)' / '저녁 8시에' 같은 덩어리가 '(토·' 에서 끊기지 않게 통짜로 둔다 */
+  .bsgbub .big b,.bsgbub .big .nw{white-space:nowrap;}
   .bsgbub .big b{color:#d97a00;font-size:1.08em;}
   .bsgfoot{grid-column:1 / -1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:2px;}
   .bsgstudy{flex:1 1 260px;min-width:0;height:clamp(46px,6.6vh,58px);border:none;border-radius:18px;font-family:inherit;
@@ -2163,6 +2189,9 @@
   @media (max-width:620px){
     .bsgcard{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;gap:10px;}
     .bsgbub::before,.bsgbub::after{display:none;}
+    /* 2026-12-14 — 폰 폭에서는 카드가 한 칸이라 글자칸이 292px 뿐이다. 23.5px 로 두면
+       '이번 주 토요일, 체육관이 / 열립니다!' 처럼 4줄로 쪼개져, 문장 하나가 한 줄에 앉도록 20px 까지 줄인다. */
+    .bsgbub .big{font-size:clamp(15px,4.9vw,20px);}
     /* 2026-12-13 — 버튼 하나짜리 카드([확인])가 폰에서 글자 폭만큼 작아지지 않게 버튼 줄을 카드 폭으로 늘린다 */
     .bsgfoot{justify-content:center;width:100%;}
   }
@@ -2660,6 +2689,7 @@
     flex:1 1 auto; min-width:0; display:block; overflow:hidden; text-align:center;
     color:#5a3f10; font-weight:900; white-space:nowrap; text-overflow:ellipsis;
     font-size:clamp(17px,2.1vw,27px); line-height:1.2; letter-spacing:-.01em;
+    word-break:keep-all; overflow-wrap:anywhere;   /* 2026-12-14 — 폰에서 두 줄로 접힐 때도 낱말 중간에서 끊기지 않게 */
   }
   /* v98 — 배너 오른쪽 끝 '하이퍼볼(울트라볼)' 3개 (사용자 요청 2026-11-28).
      v97-2 체크박스 세 칸을 그대로 아이콘 버튼으로 바꿨다. 동작은 그대로
@@ -5574,7 +5604,7 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
     </div>
     <div class="bsgbub">
       <span class="from" id="bsgFrom">💬 파트너가 말을 걸었어요</span>
-      <span class="big" id="bsgBig">루카야, 오늘 할 일을 먼저 차분하게 마무리하고 오자! ⚡</span>
+      <span class="big" id="bsgBig">루카야,<br>오늘 할 일을 먼저 차분하게 마무리하고 오자! ⚡</span>
     </div>
     <div class="bsgfoot">
       <button class="bsgstudy" id="bsgStudy" type="button">✅ 오늘 할 일 마저 하기</button>
@@ -5595,7 +5625,7 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
     </div>
     <div class="bsgbub">
       <span class="from" id="bcgFrom">💬 파트너가 말을 걸었어요</span>
-      <span class="big" id="bcgBig">루카야! 포켓몬 체육관은 <b>주말(토·일)</b>에만 문을 열어! 평일엔 실력을 키우고 주말에 다시 도전하자! 🏟️</span>
+      <span class="big" id="bcgBig">루카야! 포켓몬 체육관은 <b>주말(토·일)</b>에만 문을 열어!<br>평일엔 실력을 키우고 주말에 다시 도전하자! 🏟️</span>
     </div>
     <div class="bsgfoot">
       <button class="bsgok" id="bcgOk" type="button">확인</button>
@@ -5615,7 +5645,7 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
     </div>
     <div class="bsgbub">
       <span class="from" id="bggFrom">💬 파트너가 말을 걸었어요</span>
-      <span class="big" id="bggBig">이번 주 토요일, 체육관이 열립니다! 강화를 통해 배틀을 준비하세요.</span>
+      <span class="big" id="bggBig">이번 주 토요일, 체육관이 열립니다!<br>강화를 통해 배틀을 준비하세요.</span>
     </div>
     <div class="bsgfoot">
       <button class="bsgok" id="bggOk" type="button">확인</button>
@@ -17511,9 +17541,11 @@ function bsgOpenBattle(rout, study){
      차분한 일상 안내 한 줄만 건넨다(사용자 지시). */
   const onlyStudy = study > 0 && rout <= 0;
   const big = bsgEl('bsgBig');
-  if(big) big.textContent = onlyStudy
-    ? '루카야, 오늘 공부를 먼저 차분하게 마무리하고 오자! ⚡'
-    : '루카야, 오늘 할 일을 먼저 차분하게 마무리하고 오자! ⚡';
+  /* 2026-12-14 — 받침줄 '루카야,' 뒤에서 한 번 끊는다. 한 줄로 두면 폭에 따라
+     '차분하게 마무리하고 / 오자!' 로 끝마디만 다음 줄에 떨어졌다(고정 문구만 넣으므로 innerHTML 안전). */
+  if(big) big.innerHTML = onlyStudy
+    ? '루카야,<br>오늘 공부를 먼저 차분하게 마무리하고 오자! ⚡'
+    : '루카야,<br>오늘 할 일을 먼저 차분하게 마무리하고 오자! ⚡';
   bsgGoTab = onlyStudy ? 'study' : 'dash';
   const go = bsgEl('bsgStudy');
   if(go) go.textContent = onlyStudy ? '📚 오늘 공부 마저 하기' : '✅ 오늘 할 일 마저 하기';
@@ -17528,12 +17560,14 @@ function bsgClose(){
   ov.setAttribute('aria-hidden', 'true');
   pumpAfterClose();
 }
-/* 🏟️ 체육관이 열리지 않는 날의 안내 문구 — 파트너가 세계관 안에서 이유를 말한다 */
+/* 🏟️ 체육관이 열리지 않는 날의 안내 문구 — 파트너가 세계관 안에서 이유를 말한다.
+   2026-12-14 — 문장과 문장 사이는 <br> 로 끊는다. 그냥 두면 말풍선 폭에 문장이 걸쳐
+   '문을 / 열어!', '다음 / 주말에' 처럼 어절 중간이나 다음 문장 첫 어절만 다음 줄로 떨어졌다. */
 function battleClosedText(kind){
-  if(kind === 'soon') return '루카야! 이번 주 <b>토요일</b>, 체육관이 열립니다! 강화를 통해 배틀을 준비하세요. ⚡';
-  if(kind === 'done') return '루카야! 이번 주말 체육관 도전은 마쳤어! 다음 주말에 또 도전하자 🏟️';
-  if(kind === 'late') return `루카야! 포켓몬 체육관은 저녁 8시에 문을 닫아! ${getNow().getDay() === 6 ? '내일 일찍 다시 오자' : '다음 주말에 일찍 다시 오자'} 🏟️`;
-  return '루카야! 포켓몬 체육관은 <b>주말(토·일)</b>에만 문을 열어! 평일엔 실력을 키우고 주말에 다시 도전하자! 🏟️';
+  if(kind === 'soon') return '루카야! 이번 주 <b>토요일</b>, 체육관이 열립니다!<br>강화를 통해 배틀을 준비하세요. ⚡';
+  if(kind === 'done') return '루카야! 이번 주말 체육관 도전은 마쳤어!<br>다음 주말에 또 도전하자 🏟️';
+  if(kind === 'late') return `루카야! 포켓몬 체육관은 <span class="nw">저녁 8시에 문을 닫아!</span><br>${getNow().getDay() === 6 ? '내일 일찍 다시 오자' : '다음 주말에 일찍 다시 오자'} 🏟️`;
+  return '루카야! 포켓몬 체육관은 <b>주말(토·일)</b>에만 문을 열어!<br>평일엔 실력을 키우고 주말에 다시 도전하자! 🏟️';
 }
 function bcgOpen(kind){
   const ov = bsgEl('battleClosedGate');
@@ -17573,8 +17607,8 @@ function battleGoalPop(){
   const big = bsgEl('bggBig');
   if(big){
     big.innerHTML = isWeekendToday()
-      ? '주말 체육관이 열렸어요! 강화를 통해 배틀을 준비하세요. 🏟️'
-      : '이번 주 <b>토요일</b>, 체육관이 열립니다! 강화를 통해 배틀을 준비하세요. ⚡';
+      ? '주말 체육관이 열렸어요!<br>강화를 통해 배틀을 준비하세요. 🏟️'
+      : '이번 주 <b>토요일</b>, 체육관이 열립니다!<br>강화를 통해 배틀을 준비하세요. ⚡';
   }
   ov.classList.add('show');
   ov.setAttribute('aria-hidden', 'false');
