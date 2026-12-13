@@ -3075,6 +3075,12 @@
   .self-chip.meal{font-size:13px;gap:6px;padding:3px 9px 3px 3px;}
   .self-chip.meal .box{width:22px;height:22px;border-radius:6px;font-size:13px;}
   .self-chip.meal .add{font-size:11px;padding:1px 6px;}
+  /* v3.8.0 — 🏫 등교루틴 전용: 아침 식사를 7시 50분 전에 끝낸 날에만 누를 수 있는 칩.
+     못 누르는 날에도 흐리게 '있기는' 하되, 눌리지 않는 버튼처럼 보이게 한다(누르면 안내만). */
+  .self-chip.meal.locked{background:#faf8f1;border-color:#e3dcc9;color:#b3aa96;box-shadow:none;}
+  .self-chip.meal.locked .box{border-color:#e3dcc9;background:#fffdf8;}
+  .self-chip.meal.locked .add{color:#b3aa96;background:#f4f0e6;}
+  .self-chip.meal.locked:active{transform:none;}
   .self-prog{display:flex;align-items:center;gap:10px;min-width:0;}
   /* 게이지 칸 — 8칸을 다 채우면 ⚡강화권 1장. 설명 문구 없이 칸과 숫자만으로 읽힌다. */
   .gauge{display:flex;gap:4px;}
@@ -4975,9 +4981,13 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
     <!-- ======= v91 — 🍚 아침 식사 보너스 (아침 루틴 화면에서만 보인다) =======
          루틴 완료 판정과는 따로 — 체크해도 아침 루틴 카드는 그대로, 강화 XP +1 만 준다. -->
     <div class="mealbar" id="mealBar" hidden>
+      <!-- v3.8.0 — 🏫 등교루틴에서는 문구가 '🍚 7시 50분 전에 식사를 끝냈어요!' 로 바뀌고,
+           아침 식사를 07:50 전에 끝낸 날에만 누를 수 있다(누르는 지금 시각은 상관없다 —
+           지난 모험으로 아침을 다시 열어 오후에 눌러도 된다). 문구·잠금은 renderMealBar() 가 맞춘다.
+           방과후·공휴일·방학은 예전 문구 그대로 아무 때나 누를 수 있다. -->
       <button class="self-chip meal" id="mealBtn" type="button" aria-pressed="false"
               title="아침 식사에 집중했어요 — ⚡ 강화 XP +1 (아침 루틴 완료와 따로, 하루 한 번)">
-        <span class="box">✓</span><span>🍚 식사에 집중했어요</span><span class="add">⚡+1</span>
+        <span class="box">✓</span><span id="mealLabel">🍚 식사에 집중했어요</span><span class="add">⚡+1</span>
       </button>
     </div>
 
@@ -5082,7 +5092,8 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
             <li>놓친 루틴은 쉬는 화면의 <b>[🕘 지난 모험 도전]</b>으로 마저 할 수 있어요 (부모님 확인)</li>
             <li>다음 루틴을 미리 하고 싶으면 쉬는 화면의 <b>[⏩ 다음 모험 미리 하기]</b>로 당겨서 할 수 있어요 (부모님 확인)</li>
             <li>오후 루틴을 끝내면 쉬는 화면의 파트너 말풍선 안에 <b>📚 오늘의 공부 N개 남았어!</b>가 나와요 — 누르면 공부 탭으로 바로 가요</li>
-            <li>아침 루틴 화면 위쪽 <b>🍚 식사에 집중했어요 ⚡+1</b> — 밥 먹을 때 집중했으면 하루 한 번 눌러요 (루틴 완료와는 따로예요)</li>
+            <li>아침 루틴 화면 위쪽 <b>🍚 7시 50분 전에 식사를 끝냈어요! ⚡+1</b> — 🏫 등교루틴은 <b>아침 식사를 7시 50분 전에 끝낸 날</b>에만 하루 한 번 눌러요 (버튼을 누르는 시각은 상관없어요 · 루틴 완료와는 따로예요)</li>
+            <li>🎒 방과후·🗓️ 공휴일·🏖️ 방학 아침은 예전처럼 <b>🍚 식사에 집중했어요 ⚡+1</b> — 밥 먹을 때 집중했으면 하루 한 번 눌러요</li>
             <li>아침 식사 카드의 <b>🙏 식사 전 기도 · 식사 후 기도</b> — 누르면 기도문이 커다란 글씨로 떠요 (기도를 봐도 루틴 체크는 그대로예요)</li>
             <li>🔥 마음 스킬을 소리 내어 3번 읽고 하이퍼볼 3개를 채우면 강화 XP +1!</li>
           </ul>
@@ -5151,7 +5162,7 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
           <ul>
             <li>포켓몬센터 미션을 한 번 할 때마다 <b>⚡ 강화 XP +1</b></li>
             <li>📰 오늘의 신문을 끝까지 읽으면 하루 한 번 <b>⚡ 강화 XP +1</b> + 축하 팝업!</li>
-            <li>⚡ 강화 XP는 <b>🔥 마음 스킬 3개</b>·<b>🍚 식사에 집중했어요</b>(아침)·<b>✓ 스스로 했어요</b>(공부)·<b>21:40 전 잘 준비 완료</b>로도 모을 수 있어요</li>
+            <li>⚡ 강화 XP는 <b>🔥 마음 스킬 3개</b>·<b>🍚 7시 50분 전에 식사를 끝냈어요!</b>(등교 아침)·<b>✓ 스스로 했어요</b>(공부)·<b>21:40 전 잘 준비 완료</b>로도 모을 수 있어요</li>
             <li>미션마다 하루에 할 수 있는 <b>횟수</b>가 정해져 있어요</li>
             <li><b>⚡ 강화 XP 8칸</b>을 다 모으면 <b>🎟 강화권 1장</b>!</li>
             <li>도감에서 🎟 강화권을 쓰면 <b>HP +10 · 공격 +5 · 방어 +5 · 전투력 +30</b></li>
@@ -9451,7 +9462,17 @@ function toggleTask(i, forceOn){
   if(nowOn && !was){ playPikachuSfx(blip); }
   /* 완료해 둔 루틴의 체크를 하나라도 풀면, 그 루틴이 준 경험치와 오늘 잡은 포켓몬을 함께 되돌린다 */
   const returned = (!nowOn && was) ? revokeRoutineReward(key) : null;
+  /* v3.8.0 — 🏫 등교루틴에서 '아침 식사' 체크가 풀려 07:50 판정이 깨지면 🍚 보너스도 함께 회수한다 */
+  let mealBack = false;
+  if(key === 'morning' && modeId === 'school' && !nowOn && was && i === morningMealIdx()){
+    mealBack = revokeMealBonus({ silent:true });
+  }
   save(); renderTasks(); renderProgress();
+  if(key === 'morning') renderMealBar();   /* v3.8.0 — 아침 식사 체크에 맞춰 🍚 칩 잠금이 바로 바뀐다 */
+  if(mealBack){
+    renderHeaderXp(); renderStudy(); renderDex();
+    toast('아침 식사 체크를 풀어서 🍚 보너스를 되돌렸어요');
+  }
   /* v3.9.0 — 항목을 누를 때마다 조용한 드라이브 백업을 예약한다(5초 뒤 · 아이 화면에는 아무 표시 없음). */
   try{ driveTouchBg(); }catch(e){}
   if(nowOn && !was){
@@ -11905,7 +11926,8 @@ function incrementSelfProgress(src, opts){
       toast(fromNight
         ? '🎟 9:40 전 잘 준비 완료로 별을 다 모았어요! 포켓몬 강화권 1장!'
         : fromMeal
-          ? '🎟 식사에 집중해서 별을 다 모았어요! 포켓몬 강화권 1장!'
+          ? (modeId === 'school' ? '🎟 7시 50분 전 식사 보너스로 별을 다 모았어요! 포켓몬 강화권 1장!'
+                               : '🎟 식사에 집중해서 별을 다 모았어요! 포켓몬 강화권 1장!')
           : fromMind
             ? '🎟 마음 스킬 3번 읽고 별을 다 모았어요! 포켓몬 강화권 1장!'
             : fromMission
@@ -11920,7 +11942,7 @@ function incrementSelfProgress(src, opts){
     toast(fromNight
       ? `🌙 9:40 전 잘 준비 완료! 강화권 별 ${state.study.selfCount}/${BOOST_MAX}`
       : fromMeal
-        ? `🍚 식사에 집중했어요! ⚡ 강화 XP ${state.study.selfCount}/${BOOST_MAX}`
+        ? `🍚 ${mealChipName()}! ⚡ 강화 XP ${state.study.selfCount}/${BOOST_MAX}`
         : fromMind
           ? `🔥 마음 스킬 3개 완성! ⚡ 강화 XP ${state.study.selfCount}/${BOOST_MAX}`
           : fromMission
@@ -11943,7 +11965,7 @@ function decrementSelfProgress(src, opts){
       toast(fromNight
         ? `잘 준비 완료를 취소했어요 · ${state.study.selfCount}/${BOOST_MAX}`
         : fromMeal
-          ? `식사 집중 보너스를 취소했어요 · ${state.study.selfCount}/${BOOST_MAX}`
+          ? `🍚 ${mealChipName()} 보너스를 취소했어요 · ${state.study.selfCount}/${BOOST_MAX}`
           : fromMind
             ? `마음 스킬 체크를 풀어 보너스를 취소했어요 · ${state.study.selfCount}/${BOOST_MAX}`
             : fromMission
@@ -12113,18 +12135,73 @@ function selfToggle(){
    이 칩도 **아침 루틴 완료 판정(morningAllDone)과는 상관이 없다** — 순수 보너스다.
    하루 한 번만 주도록 state.study.mealDates 에 '누른 날'을 적어 두고,
    체크를 풀면 같은 저울에서 강화 XP 를 한 칸 돌려준다(8칸 = 강화권 1장).
-   아침 루틴 화면(지난 모험·미리 하기로 연 아침 포함)에서만 보인다. */
+   아침 루틴 화면(지난 모험·미리 하기로 연 아침 포함)에서만 보인다.
+   v3.8.0 — 등교루틴은 이 칩이 '🍚 7시 50분 전에 식사를 끝냈어요!' 가 되고, 아침 식사 카드를
+   07:50 전에 누른 날에만 준다(아래 mealEarlyOk). 체크를 풀어 조건이 깨지면 준 보너스도 회수한다. */
 function mealDates(){
   if(!Array.isArray(state.study.mealDates)) state.study.mealDates = [];
   return state.study.mealDates;
 }
 function isMealChecked(){ return mealDates().includes(todayKey()); }
+/* ---------- v3.8.0 — 🏫 등교루틴은 '07:50 전에 아침 식사를 끝냈을 때'만 ----------
+   사용자 요청(2026-12-13): "식사에 집중했어요 말고, 7시 50분 전에 식사를 끝냈어요! 로 바꿔줘.
+   아침식사가 7시 50분 전에만 끝났을 때 … 이 버튼은 꼭 7:50 전에 하지 않아도 돼.
+   아침식사가 아침 7시 50분 전에 끝났을 경우에만 해당해. 우선 이건 등교루틴에만 적용되도록 해."
+   → 판정 기준은 **누르는 지금 시각이 아니라** '아침 식사' 카드를 누른 시각(slotTimes, v3.9.0 기록)이다.
+     그래서 07:45 에 끝냈으면 오후에 지난 모험으로 아침을 다시 열어 눌러도 된다.
+     아침 식사를 아직 안 했거나 07:50 이후에 눌렀으면 잠긴다. 다른 모드는 예전처럼 제한이 없다. */
+const MEAL_CUTOFF_MIN = 7*60 + 50;        // 07:50 — 이 시각 '전'에 끝낸 날만
+function morningMealIdx(){
+  const R = ROUTINES.morning;
+  if(!R || !Array.isArray(R.tasks)) return -1;
+  return R.tasks.findIndex(t => t && t.name === '아침 식사');
+}
+/* 아침 식사를 끝낸 시각(HH:MM) — 아직 안 했거나 기록이 없으면 null */
+function mealDoneTime(){
+  const i = morningMealIdx();
+  if(i < 0) return null;
+  const rd = rday('morning');
+  if(!rd.tasks[i]) return null;
+  const t = slotTimesOf('morning', rd.tasks.length)[i] || '';
+  const m = /^(\d{1,2}):(\d{2})$/.exec(t);
+  return m ? t : null;
+}
+/* 등교루틴에서 07:50 전에 끝냈는지 — 지금 시각과는 상관없다 */
+function mealEarlyOk(){
+  if(modeId !== 'school') return false;
+  const t = mealDoneTime();
+  if(!t) return false;
+  const p = t.split(':');
+  return (Number(p[0]) * 60 + Number(p[1])) < MEAL_CUTOFF_MIN;
+}
+/* 등교루틴 칩을 눌렀을 때 — 조건이 깨졌으면 XP 없이 짧은 안내만 */
+function mealLockedNow(){ return modeId === 'school' && !isMealChecked() && !mealEarlyOk(); }
+/* 토스트에 쓰는 이 칩의 이름 — 등교루틴만 새 문구로 부른다 */
+function mealChipName(){ return modeId === 'school' ? '7시 50분 전에 식사를 끝냈어요' : '식사에 집중했어요'; }
+/* 아침 식사 체크가 풀려 07:50 판정이 깨졌을 때 이미 준 보너스를 되돌린다 */
+function revokeMealBonus(opts){
+  const a = mealDates();
+  const i = a.indexOf(todayKey());
+  if(i < 0) return false;
+  a.splice(i, 1);
+  decrementSelfProgress('meal', opts || { silent:true });
+  bonusTimeSet('meal', '');
+  return true;
+}
 function mealToggle(){
   const k = todayKey();
   const a = mealDates();
   const i = a.indexOf(k);
   if(i >= 0){ a.splice(i, 1); decrementSelfProgress('meal'); bonusTimeSet('meal', ''); }
-  else{ a.push(k); incrementSelfProgress('meal'); bonusTimeSet('meal', hmNow()); }
+  else{
+    /* v3.8.0 — 등교루틴은 아침 식사를 07:50 전에 끝낸 날에만. 누르는 지금 시각은 보지 않는다. */
+    if(mealLockedNow()){
+      sad();
+      toast('아침 식사를 7시 50분 전에 끝냈을 때만 누를 수 있어요!');
+      return;
+    }
+    a.push(k); incrementSelfProgress('meal'); bonusTimeSet('meal', hmNow());
+  }
   save(); renderMealBar(); renderHeaderXp(); renderStudy(); renderDex();
   /* v3.9.0 — 보너스 칩을 누를 때마다 조용한 드라이브 백업을 예약한다. */
   try{ driveTouchBg(); }catch(e){}
@@ -12137,6 +12214,22 @@ function renderMealBar(){
   if(!show) return;
   const btn = document.getElementById('mealBtn');
   const on = isMealChecked();
+  /* v3.8.0 — 등교루틴만 문구가 '7시 50분 전에 식사를 끝냈어요!' 로 바뀌고,
+     아침 식사를 07:50 전에 끝내지 못한 날은 잠긴 모습(.locked)이 된다. */
+  const school = (modeId === 'school');
+  const lb = document.getElementById('mealLabel');
+  const lbTx = school ? '🍚 7시 50분 전에 식사를 끝냈어요!' : '🍚 식사에 집중했어요';
+  if(lb && lb.textContent !== lbTx) lb.textContent = lbTx;   /* 0.25초마다 도니 바뀔 때만 건드린다 */
+  const locked = school && !on && !mealEarlyOk();
+  const aria = locked ? 'true' : 'false';
+  if(btn.getAttribute('aria-disabled') !== aria) btn.setAttribute('aria-disabled', aria);
+  btn.classList.toggle('locked', locked);
+  const tt = !school
+    ? '아침 식사에 집중했어요 — ⚡ 강화 XP +1 (아침 루틴 완료와 따로, 하루 한 번)'
+    : locked
+      ? '아침 식사를 7시 50분 전에 끝냈을 때만 누를 수 있어요 — ⚡ 강화 XP +1'
+      : '7시 50분 전에 아침 식사를 끝냈어요 — ⚡ 강화 XP +1 (아침 루틴 완료와 따로, 하루 한 번)';
+  if(btn.title !== tt) btn.title = tt;
   btn.classList.toggle('on', on);
   btn.setAttribute('aria-pressed', on ? 'true' : 'false');
 }
