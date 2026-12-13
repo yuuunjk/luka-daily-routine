@@ -4,6 +4,39 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>LUKA DAILY ROUTINE</title>
+<!-- 2026-12-13 — ⚔️ 배틀 입장 규칙 개정: '오픈 기념(등록 다음 날 평일 1일)' 울 폐지 → 30마리 달성한 주의 **토요일**부터
+     (사용자 요청 "루틴앱 ⚔️ 배틀 입장 규칙도 함께 수정해 주세요")
+     · 도감 30마리 미만 = 그대로 'locked' (시트 '배틀비번' — 없으면 부모 비번).
+     · 30마리 달성(caughtCount() >= 30) = 그 주 토요일부터 주말(토·일)에 연다.
+       ‣ 달성일이 평일이면 그 주 금요일까지는 열지 않고, 토요일부터 열린다.
+       ‣ 달성일이 이미 주말이면 그날 바로 열리고, 그 다음 주부터는 평일 'closed' · 주말 'weekend'.
+       ‣ 주말은 기존대로 '오늘의 공부'가 남으면 응원 팝업(bsgOpenBattle → 공부 탭), 다 끝냈으면 바로 입장(btOpen).
+       ‣ 평일에 공을 누르면 휴관 안내(bcgOpen). 단 첫 토요일 전(달성한 주 평일)이면
+         "이번 주 토요일, 체육관이 열립니다! 강화를 통해 배틀을 준비하세요." 로 안내한다.
+     · 한 주말에 **한 번만**(사용자 추가 요청) — 배틀을 시작하면 그 주 토요일 날짜를 state.battleWeekend 에 적고,
+       같은 주말의 남은 날(일요일)은 'done' — "이번 주말 체육관 도전은 마쳤어! 다음 주말에 또 도전하자 🏟️".
+       엔트리 화면만 열고 닫으면 기록하지 않는다(btKidRun). 보호자 [⚔️ 배틀 실행] 배틀도 기록하지 않는다.
+     · 입장은 **저녁 8시(20:00) 전**까지만(사용자 추가 요청) — 20:00 부터는 'late' —
+       "포켓몬 체육관은 저녁 8시에 문을 닫아! 내일(일요일은 다음 주말에) 일찍 다시 오자 🏟️".
+       입장 조건 네 가지 = ① 30마리 이상 ② 그 주말에 아직 안 함 ③ 오늘 할 일·공부 모두 마침 ④ 20:00 전.
+     · 팝업 문구는 공부·할 일을 **'배틀의 보상 조건'처럼 쓰지 않는다**(사용자 지시) — 남은 개수를 세어 보여 주던
+       "오늘의 공부 N개 마저 하고…" 를 걷어내고 "루카야, 오늘 할 일을 먼저 차분하게 마무리하고 오자! ⚡" 톤으로 정돈했다.
+     · 30마리째를 등록한 순간 한 번만 '개관 예고' 팝업(#battleGoalGate · .bsgov/.bsgcard 톤 · 확인 버튼 하나)을 띄운다.
+       평일 달성 = 사용자 지정 문구 그대로, 주말 달성 = "주말 체육관이 열렸어요! …".
+       state.dex30Pop 로 1회만 보이고, 포획 팝업이 닫힌 뒤(queuePopup) 이어진다.
+     · 위에 적힌 v100 3차의 '등록 다음 날 하루 오픈 기념(welcome)' 단계는 이 날짜에 없졌다(옛 기록으로만 남긴다).
+       APP_VERSION v3.8.0 유지(보수적 버전 원칙) · sw.js 없음. -->
+<!-- 2026-12-13 — 🔥 마음 스킬(긍정 확언)에 차분·감정조절 5문장을 더하고 51일 순환으로 바꿨다
+     (사용자 요청 "루틴앱 마음 스킬 차분·감정조절 문구 5종 추가 및 중복 방지 순환 적용")
+     · AFFIRMATIONS 46 → 51문장. 답답함·뜻대로 안 됨·속상함·조급함·급한 마음 다섯 가지를 감정 조절 갈래에 넣었다.
+     · 날짜 해시 + '어제와만 다르면 통과' 방식은 3~9일 간격으로 같은 문장이 다시 나왔다(실측 12-13~60일 중 27건).
+       → 고정 시드(20180520) Fisher-Yates 로 섞은 0~50 순열을 하루에 한 칸씩 도는 51일 순환으로 바꿨다.
+       한 주기(51일) 안에 같은 문장이 두 번 나오지 않고, 주기가 넘어가는 날(51일째 → 52일째)도 순서가 원형이라
+       겹치지 않는다. 시드가 고정이라 기기가 달라도·새로고침해도 같은 날에는 같은 문장이다.
+     · 순서를 돌려 기준일(2026-12-13)의 문장은 예전 그대로 '어려운 일도 웃으면서 넘겨 볼 거야!' 로 맞췄다
+       (오늘 화면에 이미 떠 있던 문장이 바뀌지 않는다).
+     · 설정 > 🔥 마음 스킬 힌트는 AFFIRMATIONS.length 를 읽어 '51문장' 으로 표시한다(문장을 더해도 저절로 맞는다).
+       APP_VERSION v3.8.0 유지(보수적 버전 원칙) · sw.js 없음. -->
 <!-- 2026-12-13 — 🍚 등교루틴은 '7시 50분 전에 식사를 끝냈어요!' — 아침 식사를 07:50 까지(07:50 포함) 끝낸 날에만
      (사용자 요청 "식사에 집중했어요 말고, 7시 50분 전에 식사를 끝냈어요! 로 바꿔줘. 아침식사가 7시 50분 전에만
       끝났을 때 눌러. 이 버튼은 꼭 7:50 전에 하지 않아도 돼. 우선 이건 등교루틴에만 적용되도록 해.")
@@ -295,6 +328,9 @@
          ‣ 그 **다음 날부터** = 주말(토·일)에만 오픈. 평일엔 게임을 열지 않고 파트너가 체육관 휴관을 알리는
            팝업('포켓몬 체육관은 주말(토·일)에만 문을 열어! … 🏟️', 확인 버튼 하나)을 띄운다 — 공부 여부보다 휴관 안내가 먼저.
          ‣ 요일은 실제 오늘 요일(토·일)로 본다. 설정의 보호자용 [⚔️ 배틀 실행]은 이 세 단계와 상관없이 언제나 바로 연다.
+         ‣ **2026-12-13 개정(현재 규칙)** — '오픈 기념' 단계를 없었다. 30마리 미만은 비밀번호,
+           30마리 이상은 그 주 토요일부터 주말(토·일) + 하루 1회 + 20:00 전. 자세한 규칙은 파일 맨 위
+           '2026-12-13 — ⚔️ 배틀 입장 규칙 개정' 블록과 battleStage() 앞 주석을 본다.
      · ④ 🪥 잘 준비 루틴의 '양치질' → **'양치, 치실 하기'**.
      · 검사는 dashboard/check-v100-mockup.py (시안 전용 · 촬영 dashboard/shot-v100.py). -->
 <!-- v99 — 📅 요일별 기본 모드 · ⏰ 미리보기의 끝난 루틴 · 📅 헤더 일정 칸 슬림 · 🔥 하이퍼볼 재제작
@@ -2084,7 +2120,7 @@
   }
 
   /* ===== v100 — ⚔️ 배틀 입장 전 '오늘의 공부' 응원 팝업 =====
-     도감 30마리째를 등록한 다음 날, 오늘의 공부가 남아 있을 때만 뜬다.
+     배틀이 비밀번호 없이 열리는 날(30마리 달성한 주의 토·일 · 그 뒤 주말)에 오늘의 공부가 남아 있을 때만 뜬다.
      배틀 창(.btModal)과 같은 크림·검정 테두리 톤 — 파트너가 말을 거는 작은 카드. */
   .bsgov{z-index:58;background:rgba(22,34,52,.74);}
   .bsgcard{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 16px;align-items:center;
@@ -2127,7 +2163,8 @@
   @media (max-width:620px){
     .bsgcard{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;gap:10px;}
     .bsgbub::before,.bsgbub::after{display:none;}
-    .bsgfoot{justify-content:center;}
+    /* 2026-12-13 — 버튼 하나짜리 카드([확인])가 폰에서 글자 폭만큼 작아지지 않게 버튼 줄을 카드 폭으로 늘린다 */
+    .bsgfoot{justify-content:center;width:100%;}
   }
 
   /* ===== v97 — 📅 오늘·내일 일정 팝업 (헤더 카드를 누르면 열린다) =====
@@ -2646,6 +2683,17 @@
   .affirm .mindball:active{transform:scale(.92);}
   .affirm .mindball[aria-pressed="true"]{filter:drop-shadow(0 2px 4px rgba(120,90,0,.45)) saturate(1.06);}
   .affirm .mindball:focus-visible{outline:3px solid #7bb7ff; outline-offset:2px; border-radius:50%;}
+  /* 2026-12-13 — 좁은 폰(412 처럼 폭 560px 이하)에서는 배너를 두 줄로 접는다.
+     한 줄로 두면 라벨·하이퍼볼 3개가 자리를 다 빼앗아 문장이 '어…' 로 잘렸다(실측 412px: 글자칸 44px).
+     첫 줄 = 라벨 + 하이퍼볼, 둘쨰 줄 = 문장 전체(줄바꿈 허용, 14~18px).
+     가로·세로 태블릿(1368×855 · 800×1280)은 지금처럼 한 줄이다. */
+  @media (max-width:560px){
+    .affirm{flex-wrap:wrap; column-gap:8px; row-gap:3px;}
+    .affirm .affirm-lab{font-size:11px; padding:.18em .6em;}
+    .affirm .affirm-mind{margin-left:auto;}
+    .affirm .affirm-tx{flex:1 1 100%; order:3; white-space:normal; text-align:center;
+      font-size:clamp(14px,4vw,18px); line-height:1.28;}
+  }
 
   /* ===== Pokédex ===== */
   .dex{flex:1;display:none;flex-direction:column;min-height:0;overflow:hidden;}
@@ -5513,32 +5561,34 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
   </div>
 </div>
 
-<!-- v100 — ⚔️ 배틀 입장 전 '오늘의 공부' 응원 팝업.
-     배틀이 비밀번호 없이 열리는 단계(30마리 다음 날 '오픈 기념' · 그 뒤 주말)에서
-     '오늘의 공부'가 남아 있으면 게임 대신 파트너가 남은 개수를 알려 주고 공부 탭으로 보낸다.
-     그 외(30마리 미만·등록 당일 = 비밀번호 잠금 / 평일 휴관)에는 이 팝업이 아니라 다른 안내가 뜬다. -->
+<!-- v100 — ⚔️ 배틀 입장 전 '오늘 할 일' 게이트 팝업.
+     배틀이 비밀번호 없이 열리는 날(30마리 달성 뒤 주말 · 20:00 전)에 오늘 할 일이나 공부가 남아 있으면
+     게임 대신 파트너가 차분한 안내 한 줄을 건네고, [할 일 마저 하기] 로 루틴·공부 탭에 데려간다.
+     2026-12-13 — '공부 N개 마저 하고 배틀할래?' 같은 보상형·개수 과장 문구는 정리했다(사용자 지시).
+     그 외(30마리 미만 = 비밀번호 잠금 / 평일·마감·주말 도전 완료)에는 이 팝업이 아니라 다른 안내가 뜬다. -->
 <div class="overlay bsgov" id="battleStudyGate" aria-hidden="true">
-  <div class="bsgcard" role="dialog" aria-modal="true" aria-label="오늘의 공부를 마치고 배틀하기">
+  <div class="bsgcard" role="dialog" aria-modal="true" aria-label="오늘 할 일을 마치고 배틀하기">
     <div class="bsgartwrap">
       <span class="glow" aria-hidden="true"></span>
       <img class="bsgart" id="bsgArt" data-pk="art" alt="파트너 포켓몬">
     </div>
     <div class="bsgbub">
       <span class="from" id="bsgFrom">💬 파트너가 말을 걸었어요</span>
-      <span class="big" id="bsgBig">루카야! 오늘의 공부 <b>2개</b> 마저 하고 나와 함께 배틀하러 갈래? ⚡</span>
+      <span class="big" id="bsgBig">루카야, 오늘 할 일을 먼저 차분하게 마무리하고 오자! ⚡</span>
     </div>
     <div class="bsgfoot">
-      <button class="bsgstudy" id="bsgStudy" type="button">📚 오늘의 공부 하러 가기</button>
+      <button class="bsgstudy" id="bsgStudy" type="button">✅ 오늘 할 일 마저 하기</button>
       <button class="bsglater" id="bsgLater" type="button">이따 할게</button>
     </div>
   </div>
 </div>
 
-<!-- v100 — 🏟️ 평일 체육관 휴관 안내 팝업.
-     '30마리 오픈 기념' 다음 날이 지난 뒤에는 배틀이 주말(토·일)에만 열린다.
-     평일(월~금)에 공을 누르면 오늘의 공부 여부와 상관없이 게임 대신 이 안내만 띄운다(확인 버튼 하나). -->
+<!-- v100 — 🏟️ 체육관 문이 닫힌 날의 안내 팝업.
+     2026-12-13 — 평일(월~금)·저녁 8시 이후·이번 주말 도전을 마쳤을 때 공을 누르면,
+     오늘의 공부 여부와 상관없이 게임 대신 이 안내만 띄운다(확인 버튼 하나).
+     문구는 battleClosedText(kind) 가 고른다 — 첫 토요일 전 '개관 예고' / 휴관 / 마감 / 주말 도전 완료. -->
 <div class="overlay bsgov" id="battleClosedGate" aria-hidden="true">
-  <div class="bsgcard" role="dialog" aria-modal="true" aria-label="주말에만 여는 포켓몬 체육관">
+  <div class="bsgcard" role="dialog" aria-modal="true" aria-label="체육관 안내">
     <div class="bsgartwrap">
       <span class="glow" aria-hidden="true"></span>
       <img class="bsgart" id="bcgArt" data-pk="art" alt="파트너 포켓몬">
@@ -5549,6 +5599,26 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
     </div>
     <div class="bsgfoot">
       <button class="bsgok" id="bcgOk" type="button">확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- 2026-12-13 — 🏟️ 도감 30마리째를 처음 등록한 순간 한 번만 뜨는 '개관 예고' 팝업.
+     스타일은 응원 팝업(.bsgov/.bsgcard) 그대로 — 파트너 그림 + 크림·검정 테두리 카드, 확인 버튼 하나.
+     평일 달성 = "이번 주 토요일, 체육관이 열립니다! 강화를 통해 배틀을 준비하세요." (사용자 지정 문구)
+     주말 달성 = "주말 체육관이 열렸어요! …". state.dex30Pop 로 다시 뜨지 않는다. -->
+<div class="overlay bsgov" id="battleGoalGate" aria-hidden="true">
+  <div class="bsgcard" role="dialog" aria-modal="true" aria-label="체육관 개관 예고">
+    <div class="bsgartwrap">
+      <span class="glow" aria-hidden="true"></span>
+      <img class="bsgart" id="bggArt" data-pk="art" alt="파트너 포켓몬">
+    </div>
+    <div class="bsgbub">
+      <span class="from" id="bggFrom">💬 파트너가 말을 걸었어요</span>
+      <span class="big" id="bggBig">이번 주 토요일, 체육관이 열립니다! 강화를 통해 배틀을 준비하세요.</span>
+    </div>
+    <div class="bsgfoot">
+      <button class="bsgok" id="bggOk" type="button">확인</button>
     </div>
   </div>
 </div>
@@ -5979,7 +6049,7 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
           <button class="pbtn" id="affirmApply" type="button">적용(수동)</button>
           <button class="pbtn" id="affirmAuto" type="button">자동으로(매일 랜덤)</button>
         </div>
-        <span class="phint">자동은 46문장 중 하루 하나 · 40자 이내</span>
+        <span class="phint" id="affirmHint">자동은 51문장 중 하루 하나 · 40자 이내</span>
       </div>
 
       <div class="setcard">
@@ -6984,9 +7054,9 @@ function migrate(s){
   s.caught = s.caught || {};
   s.caughtAt = s.caughtAt || {};   // 포획한 날짜 (YYYY.MM.DD) — 예전에 잡아 둔 포켓몬은 비어 있다('도감 등록'으로 표시)
   /* v100 — 도감 30마리째를 등록한 날 (배틀 잠금 해제 기준일 · state.dex30Day).
-     그날까지는 시트 '배틀비번'으로 잠그고, **다음 날**부터 비밀번호 없이 열린다.
-     v100-3차 — 다음 날 하루는 '최초 1회 오픈 기념'(평일이어도), 그 뒤로는 주말(토·일)에만 열린다(배틀Stage).
-     이미 30마리 이상인 기존 사용자는 이 버전을 처음 연 날을 30마리 도달 날로 적는다(다음 날부터 해제).
+     2026-12-13 — 30마리 미만은 시트 '배틀비번', 30마리 이상은 그 주 토요일부터 주말(토·일)·20:00 전에만
+     연다(배틀Stage). '등록 다음 날 하루 오픈 기념(welcome)' 단계는 없어졌다.
+     이미 30마리 이상인 기존 사용자는 이 버전을 처음 연 날을 30마리 도달 날로 적는다(그 주 주말부터 해제).
      여기서는 getNow()·todayKey() 를 쓰지 않는다 — state 가 아직 만들어지기 전(load)이라 기기 날짜로 적는다. */
   /* v100-3차 — 예전에 저장된 '2026-11-5' 처럼 한 자리 날짜도 받아서 두 자리(YYYY-MM-DD)로 맞춘다.
      (날짜 차이 계산·문자열 비교가 같은 모양을 쓰도록) */
@@ -7000,7 +7070,17 @@ function migrate(s){
     if(n30 >= 30){
       const t30 = new Date();
       s.dex30Day = `${t30.getFullYear()}-${String(t30.getMonth()+1).padStart(2,'0')}-${String(t30.getDate()).padStart(2,'0')}`;
+      s.dex30Pop = true;      // 2026-12-13 — 예전에 이미 30마리를 넘긴 기기에 '달성 순간' 팝업을 뒤늦게 띄우지 않는다
     }
+  }
+  /* 2026-12-13 — ⚔️ 배틀 입장 규칙 개정으로 두 값이 늘었다.
+     · dex30Pop — 30마리 달성 순간의 개관 예고 팝업을 이미 보았는가(한 번만)
+     · battleWeekend — 배틀을 연 주말의 토요일 날짜. 그 주말 안에서만 유효하므로 지난 날짜는 지운다. */
+  s.dex30Pop = s.dex30Pop === true;
+  if(typeof s.battleWeekend !== 'string' || !/^\d{4}-\d{1,2}-\d{1,2}$/.test(s.battleWeekend)) s.battleWeekend = '';
+  if(s.battleWeekend){
+    const bw = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s.battleWeekend);
+    s.battleWeekend = `${bw[1]}-${String(Number(bw[2])).padStart(2,'0')}-${String(Number(bw[3])).padStart(2,'0')}`;
   }
   if(!s.rareSlots || typeof s.rareSlots.block !== 'number' || !Array.isArray(s.rareSlots.slots)) s.rareSlots = null;
   Object.keys(s.caught).forEach(k => {
@@ -9557,7 +9637,7 @@ function routineHoldOn(){ return adShown() || dnShown() || catchShown(); }
    popupShown() 은 지금 화면에 떠 있는지(id 별), popupShowing(exceptIds) 는 '다른' 팝업이 떠 있는지. */
 /* v97 — schedPop(📅 오늘·내일 일정)도 '팝업은 한 번에 하나' 큐에 들어야
    완료·포획 팝업과 겹치지 않는다. (v100 — nexBrief 는 팝업째 없앴다) */
-const POPUP_IDS = ['pinOverlay','btOverlay','partnerOverlay','pokeOverlay','nightAsk','wxBrief','askDone','doneCard','catchOverlay','pomoOv','schedPop','drivePop','newsPop','prayerPop'];
+const POPUP_IDS = ['pinOverlay','btOverlay','partnerOverlay','pokeOverlay','nightAsk','wxBrief','askDone','doneCard','catchOverlay','pomoOv','schedPop','drivePop','newsPop','prayerPop','battleStudyGate','battleClosedGate','battleGoalGate'];
 function popupShown(id){
   const el = document.getElementById(id);
   return !!(el && el.classList.contains('show'));
@@ -9875,13 +9955,14 @@ function maybeCatch(){
     const improved = prevIv != null && rec.iv > prevIv;
     state.caught[pk.id] = rec;
     if(!state.caughtAt[pk.id]) state.caughtAt[pk.id] = caughtDot();   // 처음 잡은 날
-    noteDex30Day();                                                    // v100 — 30마리째면 오늘을 기록
+    const dex30New = noteDex30Day();                                    // v100 — 30마리째면 오늘을 기록(새로 적었으면 true)
     /* 오늘 루틴 경험치(아침 50 + 오후 50)로 잡은 포켓몬은 기록해 둔다 — 체크를 풀면 이 포켓몬을 반납한다 */
     const rc = routineCatchToday();
     if(rc.slots.morning || rc.slots.after) rc.ids.push({ id: pk.id, snap: prevSnap, at: prevAt });
     state.wildIndex = pickTarget();   // 다음 목표 (희귀·전설 마일스톤 포함)
     save();
     showCatchModal(pk, rec.iv, improved);
+    if(dex30New) queuePopup(battleGoalPop);        // 2026-12-13 — 30마리째 달성 순간 개관 예고(포획 팝업 다음에)
     renderWild();
     renderDex();
     break; // one celebration at a time
@@ -11507,10 +11588,14 @@ const tierOf = pk => (pk && pk.tier) || 0;
 const tierName = t => TIER_NAME[t || 0];
 function caughtCount(){ let n = 0; for(const pk of DEX) if(state.caught[pk.id]) n++; return n; }
 /* v100 — 도감 30마리째를 등록한 날을 한 번만 적는다 (배틀 잠금 해제 기준일) */
+/* v100 — 도감 30마리째를 등록한 날을 한 번만 적는다 (배틀 잠금 해제 기준일).
+   2026-12-13 — 새로 적었으면 true 를 돌려준다(30마리 달성 순간의 개관 예고 팝업용). */
 function noteDex30Day(){
-  if(!state || state.dex30Day) return;
-  if(caughtCount() >= 30){ const t = new Date();
-    state.dex30Day = `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`; }
+  if(!state || state.dex30Day) return false;
+  if(caughtCount() >= 30){ const t = getNow();      // 화면의 '지금'(타임머신 포함)과 같은 날로 적는다
+    state.dex30Day = `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
+    return true; }
+  return false;
 }
 function totalCatches(){ let n = 0; for(const k in state.caught) n += state.caught[k].count || 0; return n; }
 function tierTotals(){
@@ -14287,7 +14372,7 @@ document.getElementById('earlyStart').addEventListener('click', parentOnly(early
 document.getElementById('earlyReset').addEventListener('click', parentOnly(earlyStartReset));
 
 /* ---------- 📅 v41 — 내일 문구 미리보기 · 내일 하루만 직접 지정 ----------
-   우선순위: 그 날짜 지정(state.affirmByDate[key]) > 전체 수동 고정(state.customAffirmation) > 날짜 해시 자동.
+   우선순위: 그 날짜 지정(state.affirmByDate[key]) > 전체 수동 고정(state.customAffirmation) > 날짜 순환 자동.
    날짜 키(YYYY-MM-DD)로만 저장해서 내일 하루 뒤에 자연스럽게 기존 규칙으로 돌아간다. */
 function affirmTomorrowDate(){
   const d = getNow();
@@ -14374,6 +14459,9 @@ function renderAffirmSettings(){
   if(document.activeElement !== inp) inp.value = manual ? state.customAffirmation : '';
   inp.placeholder = manual ? '다른 문장으로 바꾸려면 입력하세요' : affirmAutoText();
   if(now) now.textContent = `지금 배너: ${currentAffirmText()}`;
+  /* 2026-12-13 — 힌트의 문장 수는 배열 길이를 그대로 읽는다(문장을 더해도 저절로 맞는다) */
+  const hint = document.getElementById('affirmHint');
+  if(hint) hint.textContent = `자동은 ${AFFIRMATIONS.length}문장 중 하루 하나 · 40자 이내`;
   renderAffirmTomorrow();
 }
 function applyCustomAffirm(){
@@ -15070,9 +15158,10 @@ function registerTestPokemon(n){
     if(!state.caughtAt[pk.id]) state.caughtAt[pk.id] = caughtDot();
     names.push(pk.name);
   }
-  noteDex30Day();          // v100 — 테스트 등록으로 30마리가 되어도 도달 날을 적는다
+  const dex30New = noteDex30Day();          // v100 — 테스트 등록으로 30마리가 되어도 도달 날을 적는다
   save();
   normalizeWild(); renderWild(); renderDex();
+  if(dex30New) queuePopup(battleGoalPop);  // 2026-12-13 — 달성 순간 개관 예고 한 번
   toast(`🔴 테스트 포켓몬 ${names.length}마리 등록: ${names.join(', ')}`);
   return names;
 }
@@ -16303,14 +16392,21 @@ function confetti(){
 
 /* ---------- 💬 오늘의 긍정 확언 ----------
    날짜(기기 시간 = 한국 시간)마다 다른 문장을 보여 준다.
-   문장은 'YYYY-MM-DD' 날짜 문자열의 해시로 뽑으므로 같은 날에는 새로고침·재실행을 해도
-   같은 문장이 나오고(기기가 달라도 같다), 바로 전날과 같은 문장이 뽑히면 한 칸 밀어
-   이틀 연속 같은 문장이 나오지 않게 한다.
-   문장 46개는 2018년생 남자아이(초1) 눈높이로 성실함 12 · 긍정적인 태도와 말 11 ·
-   관용과 이해 9 · 겸손 10 · 화가 날 때의 감정 조절 4 — 다섯 갈래가 골고루 나오게
-   묶어 두었다(27자 이내, 1024x600·1280x800 한 줄, 자동 축소 없음).
+   2026-12-13 부터는 51문장을 한 주기로 도는 'N일 순환'이다 — 고정 시드로 섞은 순서를
+   하루에 한 칸씩 따라가므로 한 주기(51일) 안에 같은 문장이 두 번 나오지 않고, 주기가 넘어가는 날
+   (51일째 → 52일째)도 순서가 원형이라 겹치지 않는다. 시드가 고정이라 같은 날에는 새로고침·
+   재실행을 해도 같은 문장이 나오고(기기가 달라도 같다).
+   문장 51개는 2018년생 남자아이 눈높이로 성실함 12 · 긍정적인 태도와 말 11 ·
+   관용과 이해 8 · 겸손 10 · 화가 날 때의 감정 조절 10 — 다섯 갈래가 골고루 나오게
+   묶어 두었다(2026-12-13 에 관용 갈래의 '친구가 화내도…' 문장을 서운함을 다스리는
+   감정 조절 문장으로 바꿔, 관용 9→8 · 감정 조절 9→10 이 되었다. 첫머리 27자·새 문장은 32자까지라
+   기기 폭이 좁으면 fitAffirm 이 12px 까지 줄이고, 폰(≤560px)은 배너를 두 줄로 접어 한 줄에 담는다).
    v71 — 다짐체(~할 거야·~해 볼게)가 아니던 12문장을 아이가 따라 말하는 다짐체로 다듬고(C8),
-          뜻이 겹치던 '안 된다고 하기 전에 먼저 해 볼래!'를 감정조절 다짐으로 바꿨다. */
+          뜻이 겹치던 '안 된다고 하기 전에 먼저 해 볼래!'를 감정조절 다짐으로 바꿨다.
+   2026-12-13 — 감정 조절 5문장 추가(46 → 51문장). 날짜 해시 + '어제와만 다르면 통과' 방식은
+          3~9일 간격으로 같은 문장이 다시 나왔으므로 51일 순환으로 바꿨다(아래 affirmCycleOrder).
+   2026-12-13 — 관용 갈래의 '친구가 화내도…' 문장을 '서운한 일이 있어도 화내지 않고 차분히 말할 거야!' 로 교체
+          (그 자리의 인덱스는 그대로라 순서표·기준일 문장이 흔들리지 않는다). */
 const AFFIRMATIONS = [
   /* 성실함 — 오늘 할 일을 먼저, 끝까지, 꾸준히 */
   '오늘 할 일을 미루지 않고 먼저 해낼 거야!',
@@ -16346,7 +16442,7 @@ const AFFIRMATIONS = [
   '함께 놀 때 서로 양보하면 더 즐거울 거야!',
   '친구가 화가 났으면 먼저 다가가 물어볼 거야!',
   '친구가 나랑 달라도 있는 그대로 받아 줄 거야!',
-  '친구가 화내도 내가 먼저 웃어 줄 거야!',
+  '서운한 일이 있어도 화내지 않고 차분히 말할 거야!',   /* 2026-12-13 — 관용 갈래의 '친구가 화내도…' 자리(사용자 요청) */
   '친구 마음을 먼저 생각하고 말할 거야!',
   '나랑 다른 친구도 소중히 여길 거야!',
   /* 화가 날 때의 감정 조절 — 손·발 대신 말로 (2026-11-19) */
@@ -16364,6 +16460,12 @@ const AFFIRMATIONS = [
      v71 — 뜻이 겹치던 '안 된다고 하기 전에 먼저 해 볼래!' 자리를 채운 새 문장 */
   '화나는 마음이 올라오면 깊게 숨 쉬고 말할 거야!',
   '화가 나면 먼저 열까지 세고 말할 거야!',
+  /* 2026-12-13 — 차분·감정 조절 5문장 추가 (답답함 · 뜻대로 안 됨 · 속상함 · 조급함 · 급한 마음) */
+  '답답할 때는 잠깐 멈추고 천천히 생각해 볼 거야!',
+  '뜻대로 안 돼도 화내지 않고 차분히 다시 해 볼 거야!',
+  '속상한 일이 있어도 소리 지르지 않고 차근차근 말할 거야!',
+  '급하게 화부터 내지 않고 한 번 더 생각해 볼 거야!',
+  '마음이 급할수록 천천히 숨 고르고 차분하게 풀 거야!',
   /* 겸손 (이어서) */
   '내가 맞아도 친구 말을 더 들어 볼 거야!',
   '잘한 건 친구 덕분이라고 생각할 거야!',
@@ -16375,25 +16477,57 @@ function affirmKeyOf(d){
   const p = n => (n < 10 ? '0' : '') + n;
   return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
 }
-function affirmHash(s){                      // FNV-1a — 짧고 고르게 퍼진다
-  let h = 2166136261 >>> 0;
-  for(let i = 0; i < s.length; i++){
-    h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0;
+/* 🔁 2026-12-13 — 51일 순환.
+   날짜 키 → 1970-01-01 부터의 일수(UTC, 하루 = 한 칸). 기기 시간대·서머타임과 상관없이 하루에 정확히 한 칸이다. */
+function affirmDayNum(key){
+  const y = Number(key.slice(0, 4)), m = Number(key.slice(5, 7)) - 1, d = Number(key.slice(8, 10));
+  return Math.floor(Date.UTC(y, m, d) / 86400000);
+}
+/* 고정 시드 Fisher-Yates 로 0~n-1 을 한 번 섞은 '순서'를 만들어 두고, 날짜마다 한 칸씩 돈다.
+   순서는 0~n-1 을 정확히 한 번씩만 담으므로 한 주기(n일) 안에 같은 문장이 두 번 나오지 않고,
+   원형으로 이어지니 주기 경계(마지막 날 → 다음 주기 첫날)에서도 겹치지 않는다. */
+const AFFIRM_CYCLE_SEED = 20180520;              // LUKA 생일 = 고정 시드(바꾸면 순서가 통째로 바뀐다)
+const AFFIRM_CYCLE_ANCHOR = '2026-12-13';        // 순환을 넣은 날 — 이 날 문장은 예전 그대로 맞춘다
+const AFFIRM_CYCLE_ANCHOR_TEXT = '어려운 일도 웃으면서 넘겨 볼 거야!';
+let affirmCycleCache = null;
+function affirmCycleOrder(){
+  const n = AFFIRMATIONS.length;
+  if(affirmCycleCache && affirmCycleCache.n === n) return affirmCycleCache.order;
+  const order = [];
+  for(let i = 0; i < n; i++) order.push(i);
+  let s = AFFIRM_CYCLE_SEED >>> 0;               // 고정 시드 — 항상 같은 순서
+  const rnd = () => {                            // mulberry32
+    s = (s + 0x6D2B79F5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  for(let i = n - 1; i > 0; i--){                // Fisher-Yates
+    const j = Math.floor(rnd() * (i + 1));
+    const tmp = order[i]; order[i] = order[j]; order[j] = tmp;
   }
-  return h;
+  /* 기준일의 문장을 예전 문장으로 맞춘다 — 순서를 돌려도 '한 번씩만' 성질은 그대로다 */
+  const at = AFFIRMATIONS.indexOf(AFFIRM_CYCLE_ANCHOR_TEXT);
+  if(at >= 0 && n > 1){
+    const slot = ((affirmDayNum(AFFIRM_CYCLE_ANCHOR) % n) + n) % n;
+    const shift = (order.indexOf(at) - slot + n) % n;
+    if(shift){
+      const rotated = order.slice();
+      for(let i = 0; i < n; i++) order[i] = rotated[(i + shift) % n];
+    }
+  }
+  affirmCycleCache = { n, order };
+  return order;
 }
 function affirmIndexFor(key){
   const n = AFFIRMATIONS.length;
-  const own = affirmHash(key) % n;
-  const y = Number(key.slice(0,4)), m = Number(key.slice(5,7)) - 1, d = Number(key.slice(8,10));
-  const day = new Date(y, m, d, 12, 0, 0);
-  const prev = affirmHash(affirmKeyOf(new Date(y, m, d - 1))) % n;
-  if(own !== prev || n < 3) return own;
-  const step = 1 + (Math.floor(day.getTime() / 86400000) % (n - 1));   // 1~n-1 칸 밀기
-  return (own + step) % n;
+  if(n < 2) return 0;
+  const order = affirmCycleOrder();
+  return order[((affirmDayNum(key) % n) + n) % n];
 }
 let curAffirmDay = '';
-/* 오늘 보여 줄 문장 — 부모가 수동으로 고정한 문장이 있으면 그것, 없으면 날짜 해시 자동 문구.
+/* 오늘 보여 줄 문장 — 부모가 수동으로 고정한 문장이 있으면 그것, 없으면 날짜 순환 자동 문구.
    수동 문장은 날짜가 바뀌어도 그대로 나온다 (자동으로 돌리면 다시 날짜별 문장). */
 function affirmAutoText(){ return AFFIRMATIONS[affirmIndexFor(affirmKeyOf())]; }
 function currentAffirmText(){
@@ -17028,6 +17162,9 @@ function btGuardFx(side, on){
 function btStartBattle(){
   /* v39 — 3:3 만. 3마리 미만이거나 엔트리가 3마리가 아니면 시작하지 않는다 */
   if(btCaughtIds().length < 3 || btState.sel.length !== 3) return;
+  /* 2026-12-13 — 아이가 직접 연 배틀을 실제로 시작하면 '이 주말은 했다' 고 적는다(일요일을 막는다).
+     엔트리 화면만 보고 닫으면 기록되지 않고, 보호자 [⚔️ 배틀 실행] 으로 연 배틀도 기록하지 않는다. */
+  if(btKidRun){ battleMarkWeekend(); btKidRun = false; }
   const ids = btState.sel.slice(0, 3);
   btState.entryIds = ids.slice();          // 결과 화면의 강화 보상은 이 엔트리 전체(쓰러진 포켓몬 포함)
   btState.pTeam = ids.map(btStatsMine);
@@ -17260,6 +17397,7 @@ function btOpen(){
 }
 function btClose(){
   btGen++;
+  btKidRun = false;                        // 창을 닫으면 기록 대기 플래그도 지운다(시작하지 않은 배틀은 주말을 차지하지 않는다)
   btState.phase = 'closed';
   btState.busy = false;
   document.getElementById('btOverlay').classList.remove('show');
@@ -17270,16 +17408,16 @@ function btClose(){
 }
 
 /* ---------- 연결 ---------- */
-/* ===== v100 — ⚔️ 배틀 입장 규칙 (3차 · 주말 한정 + 최초 1회 오픈 기념) =====
-   ① 도감 30마리가 안 됐거나, 30마리째를 등록한 **당일**까지 — 지금처럼
-      시트 '배틀비번'(없으면 부모 비밀번호)을 맞혀야 열린다.
-   ② 30마리째 등록 **다음 날** 하루 — '최초 1회 오픈 기념': 평일이어도 체육관이 열린다.
-      단, '오늘의 공부'가 남아 있으면 파트너 응원 팝업, 다 끝냈으면 바로 입장.
-   ③ 그 **다음 날부터** — 주말(토·일)에만 연다.
-      · 평일(월~금) — 게임을 열지 않고 파트너가 체육관 휴관을 알리는 팝업("주말(토·일)에만 문을 열어!").
-        공부 여부보다 휴관 안내가 먼저다(확인 버튼 하나).
-      · 주말 — 오늘의 공부를 다 끝냈으면 바로 입장, 남아 있으면 응원 팝업.
-   ④ 보호자 설정 [⚔️ 배틀 실행] 은 ①~③과 상관없이 언제나 바로 연다(부모 비번 뒤 화면). */
+/* ===== ⚔️ 배틀 입장 규칙 (2026-12-13 개정) =====
+   입장은 다음 네 가지를 **모두** 만족할 때만 비밀번호 없이 열린다.
+     ① 도감 30마리 이상 — 그 전에는 시트 '배틀비번'(없으면 부모 비밀번호) 잠금('locked').
+     ② 30마리째를 등록한 주의 **토요일부터** 주말(토·일). 평일은 열지 않는다.
+        달성일이 이미 주말이면 그날부터, 그 다음 주부터는 평일 'closed' · 주말 'weekend'.
+     ③ 그 주말에 아직 배틀을 하지 않았을 것 — 토요일에 했으면 일요일은 'done'(이번 주말 도전 마침).
+     ④ 저녁 8시(20:00) 전 — 20:00 부터는 주말이고 할 일을 다 했어도 'late'(문 닫음).
+   다 됐으면 바로 입장(btOpen). 할 일·공부가 남았으면 게이트 팝업(bsgOpenBattle), 평일·마감·도전 완료는
+   안내 팝업(bcgOpen)을 띄운다. 보호자 설정 [⚔️ 배틀 실행] 은 ①~④와 상관없이 언제나 바로 연다(부모 비번 뒤 화면).
+   ※ 팝업 문구는 공부·할 일을 '배틀의 보상 조건'처럼 쓰지 않는다(사용자 지시 2026-12-13). */
 /* YYYY-MM-DD(두 자리) 날짜 키 — dex30Day 는 항상 이 모양으로 적고 읽는다 */
 function ymdKey(d){
   d = d || getNow();
@@ -17296,22 +17434,71 @@ function dexDayDiff(key){
 }
 /* 오늘 주말(토·일)인가 — '오늘 모드'(등교·방과후·공휴일·방학)가 아니라 실제 오늘 요일로 본다 */
 function isWeekendToday(){ const w = getNow().getDay(); return w === 0 || w === 6; }
+/* 이 주말의 식별자 = 그 주 토요일 날짜 — 토요일에 해 둔 배틀이 일요일에도 같은 값으로 보인다 */
+function weekendKeyOf(d){
+  d = d || getNow();
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0, 0);
+  const w = x.getDay();                                  // 0=일 6=토 1~5=월~금
+  if(w === 0) x.setDate(x.getDate() - 1);                // 일요일 → 그 전날 토요일
+  else if(w !== 6) x.setDate(x.getDate() + (6 - w));      // 평일 → 그 주 토요일
+  return ymdKey(x);
+}
+/* 30마리째를 등록한 주의 첫 개관일 — 그 주 토요일(달성일이 이미 주말이면 달성일 그대로) */
+function battleFirstOpenKey(){
+  const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(String((state && state.dex30Day) || ''));
+  if(!m) return '';
+  return weekendKeyOf(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0, 0));
+}
+/* 달성한 주의 평일 — 아직 첫 토요일이 오지 않았다(개관 예고 문구를 쓰는 구간) */
+function battleBeforeFirstWeekend(){
+  if(isWeekendToday()) return false;
+  const first = battleFirstOpenKey();
+  return !!first && ymdKey() < first;
+}
+/* 이번 주말에 이미 배틀을 했는가 — state.battleWeekend 에 그 주 토요일 날짜를 적어 둔다 */
+function battleUsedThisWeekend(){
+  return !!(state && state.battleWeekend && state.battleWeekend === weekendKeyOf());
+}
+function battleMarkWeekend(){                    // 배틀을 실제로 연 주말을 적는다(주말에만)
+  if(!state || !isWeekendToday()) return;
+  state.battleWeekend = weekendKeyOf();
+  save();
+}
+/* 저녁 8시(20:00) 마감 — 20:00 정각부터 닫는다 */
+const BATTLE_CLOSE_MIN = 20 * 60;
+function battlePastClose(){
+  const n = getNow();
+  return (n.getHours() * 60 + n.getMinutes()) >= BATTLE_CLOSE_MIN;
+}
 /* ⚔️ 배틀 입장 단계
-     'locked'  — 30마리 전이거나 30마리째 등록 당일 → 시트 '배틀비번'
-     'welcome' — 30마리째 등록 **다음 날** 하루뿐인 '최초 1회 오픈 기념'(평일이어도)
-     'weekend' — 그 뒤 주말(토·일) → 오늘의 공부를 다 끝내면 입장
-     'closed'  — 그 뒤 평일(월~금) → 체육관 휴관 안내 팝업 */
+     'locked'  — 도감 30마리 미만 → 시트 '배틀비번'
+     'closed'  — 평일(월~금) → 체육관 휴관 안내(첫 토요일 전이면 개관 예고 문구)
+     'done'    — 주말인데 이번 주말에 이미 배틀을 했다 → 다음 주말에
+     'late'    — 주말인데 저녁 8시가 지났다 → 마감 안내
+     'weekend' — 주말·20:00 전 → 할 일·공부를 마치면 입장 */
 function battleStage(){
   const d30 = state && state.dex30Day;
   if(!d30 || caughtCount() < 30) return 'locked';
-  const diff = dexDayDiff(d30);
-  if(diff == null || diff <= 0) return 'locked';    // 등록 당일까지는 비밀번호
-  if(diff === 1) return 'welcome';                  // 다음 날 하루 — 오픈 기념
-  return isWeekendToday() ? 'weekend' : 'closed';   // 그 뒤 — 주말만
+  if(!isWeekendToday()) return 'closed';
+  if(battleUsedThisWeekend()) return 'done';
+  if(battlePastClose()) return 'late';
+  return 'weekend';
 }
 function battleUnlockedByDex(){ return battleStage() !== 'locked'; }   // 비밀번호 없이 열리는 단계인가
+/* 오늘 아직 남은 할 일(지금 루틴 칸) 수 — 배틀 게이트는 이 값과 오늘의 공부를 함께 본다 */
+function routineLeftCount(){
+  const key = routineKeyAt();
+  const R = ROUTINES[key];
+  if(!R || !R.tasks || !R.tasks.length) return 0;
+  const rd = rday(key);
+  let n = 0;
+  for(let i = 0; i < R.tasks.length; i++) if(!rd.tasks[i]) n++;
+  return n;
+}
 function bsgEl(id){ return document.getElementById(id); }
-function bsgOpenBattle(left){
+let bsgGoTab = 'dash';                  // [할 일 마저 하기] 가 데려갈 탭 (할 일 → 루틴 / 공부만 → 공부)
+let btKidRun = false;                   // 아이가 직접 문 배틀인가(보호자 [⚔️ 배틀 실행] 과 구분)
+function bsgOpenBattle(rout, study){
   const ov = bsgEl('battleStudyGate');
   if(!ov) return;
   const pk = partnerPk();
@@ -17320,10 +17507,16 @@ function bsgOpenBattle(left){
   const nm = (pk && pk.name) || '파트너';
   const from = bsgEl('bsgFrom');
   if(from) from.textContent = `💬 ${nm}${josaGa(nm)} 말을 걸었어요`;
-  /* v100-3차 — 같은 뜻의 작은 부제(예전 bsgSub)를 없애고 한 줄로만 말한다.
-     아이 화면이므로 '비밀번호' 이야기도 팝업에 남기지 않는다. */
+  /* 2026-12-13 — 남은 개수를 세어 보여 주거나 '배틀의 조건(보상)'처럼 쓰지 않는다.
+     차분한 일상 안내 한 줄만 건넨다(사용자 지시). */
+  const onlyStudy = study > 0 && rout <= 0;
   const big = bsgEl('bsgBig');
-  if(big) big.innerHTML = `루카야! 오늘의 공부 <b>${left}개</b> 마저 하고 나와 함께 배틀하러 갈래? ⚡`;
+  if(big) big.textContent = onlyStudy
+    ? '루카야, 오늘 공부를 먼저 차분하게 마무리하고 오자! ⚡'
+    : '루카야, 오늘 할 일을 먼저 차분하게 마무리하고 오자! ⚡';
+  bsgGoTab = onlyStudy ? 'study' : 'dash';
+  const go = bsgEl('bsgStudy');
+  if(go) go.textContent = onlyStudy ? '📚 오늘 공부 마저 하기' : '✅ 오늘 할 일 마저 하기';
   ov.classList.add('show');
   ov.setAttribute('aria-hidden', 'false');
   try{ blip(); }catch(e){}
@@ -17333,9 +17526,16 @@ function bsgClose(){
   if(!ov) return;
   ov.classList.remove('show');
   ov.setAttribute('aria-hidden', 'true');
+  pumpAfterClose();
 }
-/* v100-3차 — 🏟️ 평일 체육관 휴관 안내 팝업. 파트너가 세계관 안에서 이유를 말하고 '확인'으로 닫는다. */
-function bcgOpen(){
+/* 🏟️ 체육관이 열리지 않는 날의 안내 문구 — 파트너가 세계관 안에서 이유를 말한다 */
+function battleClosedText(kind){
+  if(kind === 'soon') return '루카야! 이번 주 <b>토요일</b>, 체육관이 열립니다! 강화를 통해 배틀을 준비하세요. ⚡';
+  if(kind === 'done') return '루카야! 이번 주말 체육관 도전은 마쳤어! 다음 주말에 또 도전하자 🏟️';
+  if(kind === 'late') return `루카야! 포켓몬 체육관은 저녁 8시에 문을 닫아! ${getNow().getDay() === 6 ? '내일 일찍 다시 오자' : '다음 주말에 일찍 다시 오자'} 🏟️`;
+  return '루카야! 포켓몬 체육관은 <b>주말(토·일)</b>에만 문을 열어! 평일엔 실력을 키우고 주말에 다시 도전하자! 🏟️';
+}
+function bcgOpen(kind){
   const ov = bsgEl('battleClosedGate');
   if(!ov) return;
   const pk = partnerPk();
@@ -17344,6 +17544,8 @@ function bcgOpen(){
   const nm = (pk && pk.name) || '파트너';
   const from = bsgEl('bcgFrom');
   if(from) from.textContent = `💬 ${nm}${josaGa(nm)} 말을 걸었어요`;
+  const big = bsgEl('bcgBig');
+  if(big) big.innerHTML = battleClosedText(kind);
   ov.classList.add('show');
   ov.setAttribute('aria-hidden', 'false');
   try{ blip(); }catch(e){}
@@ -17353,13 +17555,48 @@ function bcgClose(){
   if(!ov) return;
   ov.classList.remove('show');
   ov.setAttribute('aria-hidden', 'true');
+  pumpAfterClose();
+}
+/* 🏟️ 30마리째를 등록한 순간 한 번만 — '이번 주 토요일 개관' 예고 (state.dex30Pop 로 1회 고정) */
+function battleGoalPop(){
+  if(!state || state.dex30Pop) return;
+  const ov = bsgEl('battleGoalGate');
+  if(!ov) return;
+  state.dex30Pop = true;
+  save();
+  const pk = partnerPk();
+  const art = bsgEl('bggArt');
+  if(pk && art){ pkImg(art, pk.id, 'art'); art.alt = pk.name; }
+  const nm = (pk && pk.name) || '파트너';
+  const from = bsgEl('bggFrom');
+  if(from) from.textContent = `💬 ${nm}${josaGa(nm)} 말을 걸었어요`;
+  const big = bsgEl('bggBig');
+  if(big){
+    big.innerHTML = isWeekendToday()
+      ? '주말 체육관이 열렸어요! 강화를 통해 배틀을 준비하세요. 🏟️'
+      : '이번 주 <b>토요일</b>, 체육관이 열립니다! 강화를 통해 배틀을 준비하세요. ⚡';
+  }
+  ov.classList.add('show');
+  ov.setAttribute('aria-hidden', 'false');
+  try{ blip(); }catch(e){}
+}
+function battleGoalClose(){
+  const ov = bsgEl('battleGoalGate');
+  if(!ov) return;
+  ov.classList.remove('show');
+  ov.setAttribute('aria-hidden', 'true');
+  pumpAfterClose();
 }
 function battleTryOpen(){
   const stage = battleStage();
-  if(stage === 'locked'){ askPin(btOpen, 'battle'); return; }   // ① 30마리 전·등록 당일 — 비밀번호 잠금
-  if(stage === 'closed'){ bcgOpen(); return; }                  // ③ 그 뒤 평일 — 체육관 휴관 안내
-  const left = studyLeftCount();                                // ② 기념일·주말 — 오늘의 공부가 관문
-  if(left > 0){ bsgOpenBattle(left); return; }
+  if(stage === 'locked'){ askPin(btOpen, 'battle'); return; }             // ① 30마리 전 — 비밀번호 잠금
+  if(stage === 'closed'){ bcgOpen(battleBeforeFirstWeekend() ? 'soon' : 'weekday'); return; }
+  if(stage === 'done'){ bcgOpen('done'); return; }                       // ③ 이번 주말 도전을 이미 마쳤다
+  if(stage === 'late'){ bcgOpen('late'); return; }                       // ④ 저녁 8시 마감
+  const rout = routineLeftCount();                                       // ② 할 일·공부가 남았으면 게이트 팝업
+  const study = studyLeftCount();
+  if(rout > 0 || study > 0){ bsgOpenBattle(rout, study); return; }
+  btKidRun = true;                                                       // 아이가 직접 연 배틀
   btOpen();
 }
 document.getElementById('ballBtn').addEventListener('click', e => {
@@ -17377,31 +17614,38 @@ document.getElementById('btOverlay').addEventListener('click', e => {
 document.getElementById('btAtk').addEventListener('click', () => btPlayerAct('atk'));
 document.getElementById('btDef').addEventListener('click', () => btPlayerAct('def'));
 document.getElementById('btGo').addEventListener('click', btStartBattle);
-/* v100 — ⚔️ 오늘의 공부 응원 팝업: [공부 하러 가기] 는 공부 탭으로, [이따 할게] 는 조용히 닫는다 */
+/* v100 — ⚔️ 오늘 할 일 게이트 팝업: [할 일 마저 하기] 는 남은 곳(루틴/공부)으로, [이따 할게] 는 조용히 닫는다 */
 document.getElementById('bsgStudy').addEventListener('click', ()=>{
   bsgClose();
-  showTab('study');
-  toast('📚 오늘의 공부를 끝내면 같이 배틀하자!');
+  showTab(bsgGoTab || 'dash');
+  toast(bsgGoTab === 'study' ? '📚 오늘 공부를 마치고 다시 만나자!' : '✅ 오늘 할 일을 마치고 다시 만나자!');
 });
 document.getElementById('bsgLater').addEventListener('click', ()=>{
   bsgClose();
-  toast('⚡ 공부를 끝내고 다시 찾아오면 같이 배틀하자!');
+  toast('⚡ 오늘 일과를 마치고 다시 찾아오면 함께 가자!');
 });
 document.getElementById('battleStudyGate').addEventListener('click', e=>{
   if(e.target && e.target.id === 'battleStudyGate') bsgClose();
 });
-/* v100-3차 — 🏟️ 평일 휴관 안내: [확인] 하나로 닫는다(공부 탭으로 보내지 않는다) */
+/* v100-3차 — 🏟️ 체육관 안내: [확인] 하나로 닫는다(공부 탭으로 보내지 않는다) */
 document.getElementById('bcgOk').addEventListener('click', ()=>{
   bcgClose();
-  toast('🏟️ 주말에 다시 도전하자!');
+  toast('🏟️ 체육관이 열리는 날 다시 만나자!');
 });
 document.getElementById('battleClosedGate').addEventListener('click', e=>{
   if(e.target && e.target.id === 'battleClosedGate') bcgClose();
+});
+/* 2026-12-13 — 🏟️ 30마리째 개관 예고 팝업: [확인] 하나로 닫는다 */
+document.getElementById('bggOk').addEventListener('click', battleGoalClose);
+document.getElementById('battleGoalGate').addEventListener('click', e=>{
+  if(e.target && e.target.id === 'battleGoalGate') battleGoalClose();
 });
 /* v100 — ⚙️ 설정의 보호자용 [⚔️ 배틀 실행] — 오늘의 공부·해금 여부와 상관없이 바로 연다 */
 document.getElementById('runBattle').addEventListener('click', parentOnly(()=>{
   bsgClose();
   bcgClose();
+  battleGoalClose();
+  btKidRun = false;                        // 보호자 테스트 배틀은 이번 주말 기록을 차지하지 않는다
   closePanel();
   btOpen();
   toast('⚔️ 보호자 모드 — 배틀을 열었어요');
