@@ -4,6 +4,21 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>LUKA DAILY ROUTINE</title>
+<!-- 2026-12-14 — 🎁 부모용 routine-check 에서 보낸 원격 보상(과일 · 스페셜 과일 · 강화 XP)을 받는다
+     (사용자 요청 "루틴 확인 앱에서 과일·스페셜과일·강화XP 주거나 뺏기" + "원격으로 보상을 줄 경우엔
+      팝업으로 윤박사님이 선물을 보냈어요 라고 해")
+     · 신호는 타임머신과 **같은 예약 날짜 파일**(2099-12-31)의 state.rw = { at, cmds:[{ id, at, f, s, x }] }.
+       tm(targetDay·mode·routines·requestedAt) 칸은 건드리지 않고, tm 신호가 없는 파일도 이 칸만 있으면 처리한다.
+     · 앱을 켤 때 · 다른 앱에서 돌아올 때 · 5초마다 신호를 읽어 **아직 적용하지 않은 id** 만 한 번씩 적용한다
+       (localStorage lukaRemoteRw.seen.v1 · 최근 80개). 새로고침·재실행해도 같은 선물을 두 번 주지 않는다.
+     · 적용 규칙은 설정 > 🎁 보상 조정과 같다 — 과일·스페셜 0~999, 강화 XP ＋는 8칸이 차면 강화권 1장,
+       −는 0칸 아래로 내려가지 않고 이미 받은 강화권은 건드리지 않는다.
+     · 적용 뒤 ack 파일(2099-12-30)에 적용한 id 와 지금 보유 수를 적어 부모 앱이 [반영됨]을 확인한다
+       (이 파일과 2099-12-31 은 백업 목록·최근 백업·복원에 나오지 않게 걸러 낸다).
+     · 보상이 **늘어난** 명령은 팝업 "윤박사님이 선물을 보냈어요"(무엇을 받았는지 한 줄씩)로 알리고,
+       빼앗기만 한 명령은 팝업 없이 조용히 반영한다.
+     · 자는 시간(휴식 화면 밤)·다른 창이 떠 있을 때도 보상은 먼저 받는다(신호 확인만 15초 간격으로 줄인다).
+       APP_VERSION v3.8.0 유지(보수적 버전 원칙) · sw.js 없음. -->
 <!-- 2026-12-14 — 💬 말풍선 문장 줄바꿈 정리 (사용자 요청 "루틴앱 말풍선 문장 줄바꿈 정리")
      · 체육관 팝업 문구는 **문장과 문장 사이**에서만 끊는다(<br>). 그냥 두면 말풍선 폭에 걸쳐
        '강화를 통해 / 배틀을', '문을 / 열어!', '마쳤어! 다음 / 주말에' 처럼 어절 중간이나 다음 문장
@@ -4674,6 +4689,20 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
     box-shadow:var(--shadow);font-family:inherit;min-height:46px;}
   .rtmcard .rbtn.go{background:linear-gradient(180deg,#ffd94d 0%,#ffc21a 100%);color:#6b4e00;}
   .rtmcard .rbtn.later{background:#efece2;color:#7d7264;box-shadow:none;}
+  /* v3.8.0 — 🎁 원격 보상 선물 팝업 (윤박사님이 선물을 보냈어요) */
+  .rwgov{z-index:62;background:rgba(28,36,58,.6);}
+  .rwgift{background:linear-gradient(180deg,#fff9e9 0%,#fffdf7 58%);}
+  .rwgift .ric{font-size:52px;}
+  .rwgift h3{color:#8a5a00;}
+  .rwgift p{margin-bottom:12px;}
+  .rgifts{display:flex;flex-direction:column;align-items:center;gap:7px;margin:2px 0 16px;}
+  .rgift{display:inline-flex;align-items:center;justify-content:center;gap:5px;
+    background:#fff6d9;border:2px solid #f2c53d;border-radius:999px;padding:7px 18px;
+    font-weight:900;color:#7a5b00;font-size:16.5px;line-height:1.3;white-space:nowrap;}
+  @media (max-width:520px){
+    .rwgift .ric{font-size:46px;}
+    .rgift{font-size:15px;padding:6px 15px;}
+  }
   @media (max-width:520px){
     .rtmcard{padding:18px 16px 16px;}
     .rtmcard h3{font-size:19px;}
@@ -5452,6 +5481,17 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
       <button class="rbtn go" id="rtmAskGo" type="button">⏳ 지금 도전하기</button>
       <button class="rbtn later" id="rtmAskLater" type="button">조금 뒤에 할게요</button>
     </div>
+  </div>
+</div>
+
+<!-- v3.8.0 — 🎁 엄마(routine-check)가 보낸 선물 안내 · 빼앗기는 팝업 없이 조용히 -->
+<div class="overlay rtmov rwgov" id="rwGiftOv" aria-hidden="true">
+  <div class="rtmcard rwgift" role="dialog" aria-modal="true" aria-labelledby="rwGiftTitle">
+    <div class="ric" aria-hidden="true">🎁</div>
+    <h3 id="rwGiftTitle">윤박사님이 선물을 보냈어요</h3>
+    <p id="rwGiftSub">태블릿에서 바로 쓸 수 있어요!</p>
+    <div class="rgifts" id="rwGiftList"></div>
+    <div class="rb"><button class="rbtn go" id="rwGiftOk" type="button">고마워요!</button></div>
   </div>
 </div>
 
@@ -15452,6 +15492,9 @@ const DRIVE_FOLDER = 'LUKA_루틴_백업';
 /* v3.9.1 — ⏳ 원격 타임머신 신호를 담는 예약 날짜. 백업 파일과 같은 통로(backupSave·backupGet)를
    쓰되, 목록·최근 백업·복원에는 절대 나오지 않게 driveNormFile 이 걸러 낸다. */
 const DRIVE_SIGNAL_DAY = '2099-12-31';
+/* v3.8.0 — 🎁 원격 보상 확인(ack)을 담는 두 번째 예약 날짜. 태블릿만 쓰고 부모 앱은 읽기만 한다.
+   이것도 목록·최근 백업·복원에 나오지 않게 driveNormFile 이 걸러 낸다. */
+const RW_ACK_DAY = '2099-12-30';
 const DRIVE_KEEP_DAYS = 30;                 // 스크립트가 이보다 오래된 파일을 지운다
 const DRIVE_QUEUE_MAX = 3;                  // 못 보낸 날짜는 최대 3일치만 들고 있는다
 const DRIVE_MAX_BYTES = 900 * 1024;         // 너무 큰 백업은 보내지 않는다(스크립트 상한과 같은 선)
@@ -15675,7 +15718,7 @@ function driveNormFile(f){
   let day = String(f.day || '');
   if(!day){ const m = name.match(/(\d{4})-(\d{2})-(\d{2})/); if(m) day = `${m[1]}-${m[2]}-${m[3]}`; }
   if(!day) return null;
-  if(day === DRIVE_SIGNAL_DAY) return null;    /* v3.9.1 — 원격 타임머신 신호 파일은 목록에 내보이지 않는다 */
+  if(day === DRIVE_SIGNAL_DAY || day === RW_ACK_DAY) return null;    /* v3.9.1·v3.8.0 — 신호·확인 파일은 목록에 내보이지 않는다 */
   const at = f.modified ? Date.parse(f.modified) : (f.at != null ? Number(f.at) : 0);
   return { day, name: name || driveName(day), size: Number(f.size) || 0,
            modified: f.modified || '', at: isFinite(at) ? at : 0 };
@@ -16006,16 +16049,19 @@ function rtmFetch(cb){
     if(!ok || !res || res.ok === false){ cb(null, ok ? String((res && res.error) || 'none') : (err || 'net')); return; }
     const data = res.data || {};
     const st = (data.state && typeof data.state === 'object') ? data.state : null;
-    if(!st || st.cleared || !st.targetDay){ cb(null, 'none'); return; }
+    if(!st){ cb(null, 'none'); return; }
+    /* v3.8.0 — 🎁 원격 보상 명령은 타임머신 신호와 상관없이 따로 건넨다 */
+    const rw = rwCmdsOf(st);
+    if(st.cleared || !st.targetDay){ cb(null, 'none', rw); return; }
     const iso = String(st.targetDay);
     const key = rtmAppKey(iso);
-    if(!key){ cb(null, 'none'); return; }
+    if(!key){ cb(null, 'none', rw); return; }
     const diff = rtmDayDiff(key);
-    if(!(diff >= 0 && diff <= RTM_MAX_AGE_DAYS)){ cb(null, 'old'); return; }
+    if(!(diff >= 0 && diff <= RTM_MAX_AGE_DAYS)){ cb(null, 'old', rw); return; }
     cb({ iso, key, mode: String(st.mode || ''),
          routines: Array.isArray(st.routines) ? st.routines.filter(k => /^(morning|after|night)$/.test(k)).slice(0, 3) : [],
          requestedAt: String(st.requestedAt || ''),
-         sig: iso + '|' + String(st.requestedAt || '') }, 'ok');
+         sig: iso + '|' + String(st.requestedAt || '') }, 'ok', rw);
   });
 }
 /* 신호 쓰기 (지우기 포함) — 백업 저장과 같은 no-cors POST, 응답은 읽지 않는다 */
@@ -16043,7 +16089,7 @@ function rtmAwake(){
 function rtmBlocked(){
   const ids = ['rtmAskOv','rtmDayOv','nightAsk','wxBrief','goalPop','partnerOverlay','pokeOverlay',
                'askDone','doneCard','catchOverlay','btOverlay','pinOverlay','patSetupOverlay','pomoOv',
-               'schedPop','drivePop','battleStudyGate','battleClosedGate'];
+               'rwGiftOv','schedPop','drivePop','battleStudyGate','battleClosedGate'];
   for(const id of ids){
     const el = document.getElementById(id);
     if(el && el.classList.contains('show')) return true;
@@ -16052,18 +16098,22 @@ function rtmBlocked(){
 }
 function rtmCheck(force){
   if(rtmBusy || !driveUrl() || !appOn()) return;
-  if(!rtmAwake()) return;                    // 자는 시간 — 확인도 하지 않는다
-  if(rtmBlocked()) return;                   // 다른 창이 떠 있음 — 다음 기회에
   if(document.hidden) return;
   const now = Date.now();
-  if(now < rtmSnoozeUntil) return;
-  if(!force && now - rtmLastAt < RTM_POLL_MS - RTM_POLL_TOL_MS) return;
+  /* v3.8.0 — 🎁 원격 보상은 자는 시간·다른 창·미루기와 상관없이 먼저 받는다.
+     대신 자는 시간(휴식 화면 밤·새벽)에는 신호를 15초에 한 번만 본다(밧데리·통신 아끼기). */
+  const gap = rtmAwake() ? (RTM_POLL_MS - RTM_POLL_TOL_MS) : RW_NIGHT_POLL_MS;
+  if(!force && now - rtmLastAt < gap) return;
   rtmLastAt = now;
   rtmBusy = true;
-  rtmFetch((sig) => {
+  rtmFetch((sig, why, rw) => {
     rtmBusy = false;
+    rtmRwLast = rw || [];
+    if(rtmRwLast.length){ try{ rwHandle(rtmRwLast); }catch(e){} }
     if(!sig) return;
     if(rtmSeen() === sig.sig) return;        // 이미 연 신호 — 지우기 실패로 남아 있어도 다시 묻지 않는다
+    if(now < rtmSnoozeUntil) return;         // '조금 뒤에 할게요' — 묻기만 미룬다(보상은 이미 받았다)
+    if(!rtmAwake() || rtmBlocked()) return;  // 자는 시간·다른 창이 떠 있으면 다음 기회에 묻는다
     rtmSig = sig;
     rtmShowAsk();
   });
@@ -16109,7 +16159,9 @@ function rtmAccept(){
   if(!sig) return;
   rtmHideAsk();
   rtmRemember(sig.sig);                      // 못 지워도 같은 신호가 다시 뜨지 않게
-  rtmPost({ cleared:true, clearedAt:new Date().toISOString(), wasTargetDay:sig.iso }, null);
+  /* v3.8.0 — 타임머신 신호만 지운다. 🎁 원격 보상 명령(rw)은 부모 앱이 확인할 때까지 그대로 살려 둔다 */
+  rtmPost({ cleared:true, clearedAt:new Date().toISOString(), wasTargetDay:sig.iso,
+            rw: (rtmRwLast && rtmRwLast.length) ? { at:new Date().toISOString(), cmds: rtmRwLast } : undefined }, null);
   rtmSig = null;
   rtmLastAt = Date.now();
   /* v3.11.0-r2 — 오늘도 지난날과 같은 타임머신 화면으로 연다(아침·오후·밤을 한 화면에서). */
@@ -16283,6 +16335,145 @@ function rtmCloseDay(){
   }
   toast('🌤 원래 화면으로 돌아왔어요');
 }
+/* =========================================================
+   v3.8.0 — 🎁 원격 보상 (부모용 routine-check → 태블릿)
+   ---------------------------------------------------------
+   · routine-check 가 타임머신과 같은 예약 날짜 파일(2099-12-31)의 state.rw 에
+       { at, cmds:[{ id, at, f, s, x }] }     f=🍎 과일 · s=🌟 스페셜 과일 · x=⚡ 강화 XP 칸
+     을 남긴다. tm 신호가 없이 이 칸만 있어도 처리한다.
+   · 앱을 켤 때 · 다른 앱에서 돌아올 때 · 5초마다 신호를 읽어 **아직 적용하지 않은 id** 만 한 번씩
+     적용한다(localStorage lukaRemoteRw.seen.v1 · 최근 80개). 새로고침해도 같은 선물을 두 번 주지 않는다.
+   · 적용 뒤 ack 파일(2099-12-30)에 적용한 id 와 지금 보유 수를 적는다 → 부모 앱이 [반영됨]을 확인한다.
+   · 보상이 **늘어난** 명령은 팝업 "윤박사님이 선물을 보냈어요" 로 알기하고, 빼앗기만 한 명령은
+     조용히 반영한다(팝업 없음).
+   ========================================================= */
+const RW_SEEN_KEY = 'lukaRemoteRw.seen.v1';
+const RW_SEEN_MAX = 80;
+const RW_NIGHT_POLL_MS = 15 * 1000;       // 자는 시간에는 신호를 15초에 한 번만 본다
+let rtmRwLast = [];                       // 마지막으로 읽은 rw 명령(타임머신 신호를 지울 때 함께 살려 둔다)
+
+function rwSeenLoad(){
+  try{ const a = JSON.parse(localStorage.getItem(RW_SEEN_KEY) || '[]');
+       return Array.isArray(a) ? a.map(String) : []; }catch(e){ return []; }
+}
+function rwSeenSave(a){ try{ localStorage.setItem(RW_SEEN_KEY, JSON.stringify(a.slice(-RW_SEEN_MAX))); }catch(e){} }
+/* 명령 하나의 값 — 정수가 아니면 0, 한 번에 보낼 수 있는 폭을 벗어나면 자른다 */
+function rwDelta(v){
+  const n = Math.trunc(Number(v));
+  if(!isFinite(n)) return 0;
+  return Math.max(-50, Math.min(50, n));
+}
+function rwCmdsOf(st){
+  const rw = st && st.rw;
+  if(!rw || !Array.isArray(rw.cmds)) return [];
+  return rw.cmds
+    .filter(c => c && typeof c.id === 'string' && c.id)
+    .sort((a, b) => String(a.at || '').localeCompare(String(b.at || '')));
+}
+/* 명령 한 개를 적용한다 — 설정 > 🎁 보상 조정과 **같은 규칙**
+   과일·스페셜 0~999 · 강화 XP +는 8칸이 차면 강화권 1장 · −는 0칸 아래로 내려가지 않고 강화권은 건드리지 않는다. */
+function rwApplyOne(c){
+  const got = { f:0, s:0, x:0, ticket:0 };
+  const df = rwDelta(c.f);
+  if(df){
+    const cur = fruitCount(), next = Math.max(0, Math.min(FRUIT_MAX, cur + df));
+    if(next !== cur){ setFruits(next); got.f = next - cur; }
+  }
+  const ds = rwDelta(c.s);
+  if(ds){
+    const cur = specialCount(), next = Math.max(0, Math.min(FRUIT_MAX, cur + ds));
+    if(next !== cur){ setSpecialFruits(next); got.s = next - cur; }
+  }
+  const dx = rwDelta(c.x);
+  if(dx > 0){
+    for(let i = 0; i < dx; i++){ if(incrementSelfProgress('study', { silent:true })) got.ticket += 1; }
+    got.x = dx;
+  }else if(dx < 0){
+    const cur = Math.max(0, Math.min(BOOST_MAX, state.study.selfCount || 0));
+    const take = Math.min(cur, -dx);
+    if(take > 0){ state.study.selfCount = cur - take; got.x = -take; }
+  }
+  return got;
+}
+/* 신호에 들어 있는 명령 중 안 한 것만 한 번씩 적용한다. 적용한 것이 있으면 true */
+function rwHandle(cmds){
+  if(!Array.isArray(cmds) || !cmds.length) return false;
+  const seen = rwSeenLoad();
+  const applied = [];
+  const gift = { f:0, s:0, x:0, ticket:0 };
+  cmds.forEach(c => {
+    const id = String(c.id);
+    if(seen.indexOf(id) >= 0) return;
+    seen.push(id);
+    applied.push(id);
+    const g = rwApplyOne(c);
+    gift.f += Math.max(0, g.f);
+    gift.s += Math.max(0, g.s);
+    gift.x += Math.max(0, g.x);
+    gift.ticket += g.ticket;
+  });
+  if(!applied.length) return false;
+  rwSeenSave(seen);
+  save();
+  try{ renderFruitBadge(); updatePartnerPopup(); }catch(e){}
+  /* 화면과 강화 XP 칸도 바로 맞춘다(설정을 열어 두었을 때도 같은 수가 보이게) */
+  try{
+    renderStudy(); renderDex(); renderProgress();
+    renderFruitSettings(); renderBoostSettings();
+  }catch(e){}
+  try{ driveTouchFlush(); }catch(e){}          // 부모 앱이 바로 새 보유 수를 볼 수 있게
+  rwAckPost(applied);
+  if(gift.f || gift.s || gift.x || gift.ticket){ try{ rwGiftShow(gift); }catch(e){} }
+  return true;
+}
+/* 적용 확인 — 태블릿이 이 파일만 쓴다(부모 앱은 읽기만) */
+function rwAckPost(ids){
+  if(!driveUrl() || !ids || !ids.length) return;
+  const st = { ack: ids, at: new Date().toISOString(),
+               totals: { f: fruitCount(), s: specialCount(),
+                         x: Math.max(0, Math.min(BOOST_MAX, state.study.selfCount || 0)),
+                         tickets: Math.max(0, Math.floor(Number(state.study.tickets) || 0)) } };
+  const body = JSON.stringify({ app:'luka-reward-ack', version:1, savedAt: new Date().toISOString(), state: st });
+  try{
+    const url = calEndpoint({ action:'backupSave', day:RW_ACK_DAY, _:Date.now() });
+    fetch(url, { method:'POST', mode:'no-cors', cache:'no-store', keepalive:true,
+                 headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body });
+  }catch(e){}
+}
+function rwGiftLines(g){
+  const out = [];
+  if(g.f > 0) out.push(`🍎 과일 ${g.f}개`);
+  if(g.s > 0) out.push(`🌟 스페셜 과일 ${g.s}개`);
+  if(g.x > 0) out.push(`⚡ 강화 XP ${g.x}칸`);
+  if(g.ticket > 0) out.push(`🎟 강화권 ${g.ticket}장`);
+  return out;
+}
+function rwGiftShow(g){
+  const ov = document.getElementById('rwGiftOv');
+  const list = document.getElementById('rwGiftList');
+  if(!ov || !list) return;
+  const lines = rwGiftLines(g);
+  if(!lines.length) return;
+  list.innerHTML = lines.map(t => `<span class="rgift">${t}</span>`).join('');
+  ov.classList.add('show');
+  ov.setAttribute('aria-hidden', 'false');
+  try{ confetti(); }catch(e){}
+  try{ chime(); }catch(e){}
+}
+function rwGiftHide(){
+  const ov = document.getElementById('rwGiftOv');
+  if(!ov) return;
+  ov.classList.remove('show');
+  ov.setAttribute('aria-hidden', 'true');
+}
+(function bindRwGift(){
+  const ov = document.getElementById('rwGiftOv');
+  const ok = document.getElementById('rwGiftOk');
+  if(ok) ok.addEventListener('click', rwGiftHide);
+  if(ov) ov.addEventListener('click', e => { if(e.target === ov) rwGiftHide(); });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape' && rtmShown('rwGiftOv')) rwGiftHide(); });
+})();
+
 (function bindRemoteTm(){
   const ask = document.getElementById('rtmAskOv');
   const go = document.getElementById('rtmAskGo');
