@@ -4,6 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>LUKA DAILY ROUTINE</title>
+<!-- 2026-12-18 — 📰 신문 퀴즈를 틀린 기사는 강화 XP 보상에서 뺀다 (사용자 요청 "그리고 신문 문제를 틀리면 루틴 보상 주지 말자"
+     + "루틴앱 설명서에도 적어줘")
+     · 바뀐 규칙 — 한 기사의 퀴즈(content·word) 중 하나라도 ok !== true 면 그 기사는 세지 않는다.
+       미션 기사(1면) +1 도, 장문 3편 완독 +1(오늘 합계 +2)도 '퀴즈를 다 맞힌 기사'로만 채워진다.
+     · 보는 곳 — ① 이 기기의 기록 luka.kidsnews.done.v1 은 기사 ID 만 있어서 같은 도메인의 원본 기록
+       luka.kidsnews.log.v1(read.quiz)을 함께 읽고, ② 시트 연동 기기는 받아 온 reads 의 quiz 를 쓴다.
+       어느 쪽에도 퀴즈 결과가 없는 예전 기록(legacy·quiz null)은 그대로 센다 — 새 기사는 늘 quiz 가 남는다.
+     · 이미 준 XP 는 되돌리지 않는다(기존 규칙 그대로) — targetXp 가 줄어도 차액만 0 으로 멈춘다.
+     · 📘 트레이너 가이드 '미션 & ⚡ 강화' 카드에 '퀴즈를 다 맞혀야 하고, 틀린 기사는 빠진다'를 아이 말로 적었다.
+     · 화면·다른 규칙은 그대로. APP_VERSION v3.8.0 유지(보수적 버전 원칙) · sw.js 없음. -->
 <!-- 2026-12-17 — 🐉 오늘(2026-12-17) 잡는 전설 포켓몬 레시라무(#643)를 '완벽한 개체'로 지급한다
      (사용자 요청 "오늘 루틴앱에서 등록되는 레시라무 포켓몬 가장 좋은 개체로 지급해 완벽한 개체"
       + "hp나 공격력 방어력 모든 수치가 최상이도록!")
@@ -5205,6 +5215,7 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
          · 공부 과일 — studyFruitSync() · stToggleDone()
          · 🍅 타이머 팝업 — pmOpenTimer() · pmRender() · pmDone() · pmAdd5() · pmRetry() · SELF_SPECIAL_FRUITS
          · 미션·강화 — incrementSelfProgress() · BOOST_MAX(8) · LV_UP[10,5,5]
+         · 📰 신문 보상 — kidsnewsAwardNow() · kidsnewsQuizBadSet() · KIDSNEWS_THREE(3) — 퀴즈를 틀린 기사는 세지 않는다
          · 파트너 대화·과일 — PP_SLOTS · PP_TALK_TAPS · ppFeed / ppFeedSp -->
   <div class="guide" id="guide">
     <div class="guide-main">
@@ -5298,7 +5309,9 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
           <h3><span class="ic">🏥</span>미션 &amp; ⚡ 강화</h3>
           <ul>
             <li>포켓몬센터 미션을 한 번 할 때마다 <b>⚡ 강화 XP +1</b></li>
-            <li>📰 오늘의 신문을 끝까지 읽으면 하루 한 번 <b>⚡ 강화 XP +1</b> + 축하 팝업!</li>
+            <li>📰 오늘의 신문 1면 기사를 읽고 <b>퀴즈를 다 맞히면</b> <b>⚡ 강화 XP +1</b> + 축하 팝업!</li>
+            <li>📰 장문 기사를 <b>3편</b> 읽고 <b>퀴즈를 다 맞히면</b> 오늘 합계 <b>⚡ +2</b>까지!</li>
+            <li>📰 <b>문제를 하나라도 틀린 기사는 보상에 안 들어가요</b> — 다 맞힌 기사만 세요. 단신·사진은 빼요</li>
             <li>⚡ 강화 XP는 <b>🔥 마음 스킬 3개</b>·<b>🍚 7시 50분 전에 식사를 끝냈어요!</b>(등교 아침)·<b>✓ 스스로 했어요</b>(공부)·<b>21:40 전 잘 준비 완료</b>로도 모을 수 있어요</li>
             <li>미션마다 하루에 할 수 있는 <b>횟수</b>가 정해져 있어요</li>
             <li><b>⚡ 강화 XP 8칸</b>을 다 모으면 <b>🎟 강화권 1장</b>!</li>
@@ -5752,7 +5765,7 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
     </div>
 
     <h2 class="np-title" id="newsPopTitle">오늘의 신문 미션 달성!</h2>
-    <p class="np-praise" id="newsPopPraise">루카, 오늘 미션 기사를 끝까지 읽었구나! (기사 3편 읽으면 +1 더!)</p>
+    <p class="np-praise" id="newsPopPraise">루카, 오늘 미션 기사를 읽고 퀴즈도 맞혔구나! (기사 3편 모두 맞히면 +1 더!)</p>
 
     <div class="np-reward">
       <span class="np-badge" id="newsPopBadge">⚡ 강화 XP +1</span>
@@ -13242,7 +13255,10 @@ function renderMission(){
 }
 
 /* =========================================================
-   📰 오늘의 신문(kidsnews) 연동 — v3.8.0 · 시트 연동 v3.8.1 · 단계 보상(+1/+2) v3.11.0
+   📰 오늘의 신문(kidsnews) 연동 — v3.8.0 · 시트 연동 v3.8.1 · 단계 보상(+1/+2) v3.11.0 · 퀴즈 오답 제외(2026-12-18)
+   2026-12-18 — 사용자 지시 "신문 문제를 틀리면 루틴 보상 주지 말자":
+     퀴즈(content·word) 중 하나라도 ok !== true 인 기사는 미션 기사 +1 · 3편 완독 +1 어느 쪽에도 세지 않는다.
+     이 기기는 luka.kidsnews.log.v1 의 read.quiz 를, 시트 연동 기기는 reads 의 quiz 를 본다(kidsnewsQuizBadSet).
    같은 yuuunjk.github.io 도메인의 '오늘의 신문'(/kidsnews/)이
    localStorage 'luka.kidsnews.done.v1' 에 { date:'YYYY-MM-DD', articles:[...] } 를 남긴다.
    v3.11.0 — 미션 기사(1면)를 읽으면 ⚡ 강화 XP +1, 장문 기사 3편을 읽고 퀴즈까지 풀면 오늘 합계 +2.
@@ -13259,6 +13275,8 @@ function renderMission(){
 const KIDSNEWS_DONE_KEY = 'luka.kidsnews.done.v1';
 const KIDSNEWS_FEED_KEY = 'luka.kidsnews.feed.v1';           // { date, leadId, ids, at } — 오늘 피드(오프라인 대비)
 const KIDSNEWS_SHEET_IDS_KEY = 'luka.kidsnews.sheetIds.v1';  // { date, ids } — 시트에서 확인한 오늘 읽은 기사
+const KIDSNEWS_LOG_KEY = 'luka.kidsnews.log.v1';           // 신문 앱의 원본 읽은 기록 — 기사마다 quiz 결과(정답/오답)가 있다
+const KIDSNEWS_QUIZ_KEY = 'luka.kidsnews.quiz.v1';         // { date, map:{ id:{v:'ok'|'bad', at} } } — 시트에서 확인한 퀴즈 결과
 const KIDSNEWS_FEED_URL = 'https://yuuunjk.github.io/kidsnews/data/feed.json';
 const KIDSNEWS_DEFAULT_LEAD = 'a1';                          // 1면 미션 기사(모든 호의 첫 기사)
 const KIDSNEWS_DEFAULT_TOTAL = 7;                            // 피드를 못 받을 때의 장문 기사 수(단신·사진 제외)
@@ -13400,6 +13418,70 @@ function kidsnewsDoneSet(){
   kidsnewsSheetIds.forEach(id => s.add(id));
   return s;
 }
+/* ---------- 2026-12-18 — 퀴즈를 틀린 기사는 세지 않는다 ----------
+   사용자 지시 "신문 문제를 틀리면 루틴 보상 주지 말자"
+   · 기사 하나의 퀴즈는 { content:{ok}, word:{ok} } 이고, 문제가 하나라도 ok !== true 면 그 기사는 오답이다.
+   · 이 기기의 luka.kidsnews.done.v1 에는 ID 만 있어서, 같은 도메인의 원본 기록 luka.kidsnews.log.v1 의
+     read.quiz 를 함께 본다(신문 앱이 읽음과 함께 남기는 기록). 시트 연동 기기는 받아 온 reads 의 quiz 를 쓴다.
+   · 둘 중 하나라도 '틀림'이면 뺀다(보상을 주는 쪽이라 애매하면 안 주는 쪽으로).
+   · 어느 쪽에도 퀴즈 결과가 없으면(예전 legacy 기록·quiz null) 그대로 센다 — 새로 읽는 기사는 늘 quiz 가 있다. */
+function kidsnewsQuizOf(read){
+  if(!read || !read.quiz || typeof read.quiz !== 'object') return '';
+  let seen = 0;
+  for(const kind of ['content','word']){          /* 두 문제 종류 — 있는 것만 본다 */
+    const q = read.quiz[kind];
+    if(!q || typeof q !== 'object') continue;
+    seen++;
+    if(q.ok !== true) return 'bad';               /* 하나라도 틀리면 오답 */
+  }
+  return seen ? 'ok' : '';
+}
+function kidsnewsQuizLocal(){
+  const map = {};
+  try{
+    const o = JSON.parse(localStorage.getItem(KIDSNEWS_LOG_KEY) || 'null');
+    if(o && Array.isArray(o.reads)){
+      const today = kidsnewsTodayKey();
+      o.reads.forEach(r => {
+        if(!r || r.deleted || r.date !== today) return;
+        const id = String(r.id || ''); if(!id) return;
+        const v = kidsnewsQuizOf(r);
+        if(v) map[id] = v;
+      });
+    }
+  }catch(e){}
+  return map;
+}
+let kidsnewsSheetQuizDate = kidsnewsTodayKey();
+let kidsnewsSheetQuiz = kidsnewsSheetQuizLoad();
+function kidsnewsSheetQuizLoad(){
+  try{
+    const o = JSON.parse(localStorage.getItem(KIDSNEWS_QUIZ_KEY) || 'null');
+    if(o && o.date === kidsnewsTodayKey() && o.map && typeof o.map === 'object') return o.map;
+  }catch(e){}
+  return {};
+}
+function kidsnewsSheetQuizSave(){
+  try{ localStorage.setItem(KIDSNEWS_QUIZ_KEY, JSON.stringify({ date:kidsnewsTodayKey(), map:kidsnewsSheetQuiz })); }catch(e){}
+}
+/* 오답이라 보상에서 빼야 하는 기사 ID */
+function kidsnewsQuizBadSet(){
+  const bad = new Set();
+  const local = kidsnewsQuizLocal();
+  Object.keys(local).forEach(id => { if(local[id] === 'bad') bad.add(id); });
+  Object.keys(kidsnewsSheetQuiz).forEach(id => {
+    const r = kidsnewsSheetQuiz[id];
+    if(r && r.v === 'bad') bad.add(id);
+  });
+  return bad;
+}
+/* 오늘 읽은 기사 중 퀴즈를 다 맞힌 것만 남긴 집합 */
+function kidsnewsCountedSet(doneIds, bad){
+  const keep = new Set();
+  const drop = bad || kidsnewsQuizBadSet();
+  doneIds.forEach(id => { if(!drop.has(id)) keep.add(id); });
+  return keep;
+}
 /* 단신·사진(shorts)은 빼고 장문 기사만 센다 */
 function kidsnewsArticleCount(doneIds, info){
   if(info.ids.length){
@@ -13462,12 +13544,14 @@ function newsMarkGiven(rec){
 function kidsnewsAwardNow(){
   const doneIds = kidsnewsDoneSet();
   const info = kidsnewsMissionInfo();
-  const doneCount = kidsnewsArticleCount(doneIds, info);
-  const leadDone = doneIds.has(info.leadId);
+  const counted = kidsnewsCountedSet(doneIds);          /* 2026-12-18 — 퀴즈를 틀린 기사는 빼고 센다 */
+  const doneCount = kidsnewsArticleCount(counted, info);
+  const leadDone = counted.has(info.leadId);
+  const wrongCount = Math.max(0, kidsnewsArticleCount(doneIds, info) - doneCount);
   const targetXp = doneCount >= KIDSNEWS_THREE ? 2 : (leadDone ? 1 : 0);
   const had = newsTodayReward();
   const delta = Math.max(0, targetXp - had.given);
-  const out = { delta, targetXp, given:had.given, leadDone, doneCount, total:info.total };
+  const out = { delta, targetXp, given:had.given, leadDone, doneCount, wrongCount, total:info.total };
   if(!delta) return out;
   newsMarkGiven({
     lead: had.lead || leadDone,
@@ -13498,9 +13582,16 @@ function kidsnewsArrived(res){
 function kidsnewsTargetNow(){
   const doneIds = kidsnewsDoneSet();
   const info = kidsnewsMissionInfo();
-  const doneCount = kidsnewsArticleCount(doneIds, info);
-  const leadDone = doneIds.has(info.leadId);
+  const counted = kidsnewsCountedSet(doneIds);          /* 2026-12-18 — 퀴즈를 틀린 기사는 빼고 센다 */
+  const doneCount = kidsnewsArticleCount(counted, info);
+  const leadDone = counted.has(info.leadId);
   return doneCount >= KIDSNEWS_THREE ? 2 : (leadDone ? 1 : 0);
+}
+/* 오늘 읽었지만 퀴즈를 틀려서 보상에 못 들어간 장문 기사 수 — 부모 설정 카드의 안내에만 쓴다 */
+function kidsnewsWrongCount(){
+  const doneIds = kidsnewsDoneSet();
+  const info = kidsnewsMissionInfo();
+  return Math.max(0, kidsnewsArticleCount(doneIds, info) - kidsnewsArticleCount(kidsnewsCountedSet(doneIds), info));
 }
 
 /* 부모가 연결해 둔 시트에서 오늘 읽은 기사를 받아 와 '합산만' 한다 — 읽기 전용이라 시트는 그대로다.
@@ -13560,11 +13651,22 @@ function kidsnewsSheetPull(opts){
       const reads = Array.isArray(data.reads) ? data.reads : [];
       const today = kidsnewsTodayKey();
       if(kidsnewsSheetIdsDate !== today){ kidsnewsSheetIdsDate = today; kidsnewsSheetIds = new Set(); }
-      const ids = reads.filter(r => r && !r.deleted && r.date === today)
-                       .map(r => String(r.id || '')).filter(Boolean);
+      const live = reads.filter(r => r && !r.deleted && r.date === today);
+      const ids = live.map(r => String(r.id || '')).filter(Boolean);
       /* 오늘 읽은 기사는 더하기만 한다(다른 기기에서 지운 기록으로 받은 XP 를 되돌리지 않는다) */
       ids.forEach(id => kidsnewsSheetIds.add(id));
       kidsnewsSheetIdsSave();
+      /* 2026-12-18 — 퀴즈 결과도 함께 받아 둔다(오답 기사는 보상에서 빠진다).
+         같은 기사가 여러 번 오면 더 최근 기록(updatedAt)의 결과를 쓴다. */
+      if(kidsnewsSheetQuizDate !== today){ kidsnewsSheetQuizDate = today; kidsnewsSheetQuiz = {}; }
+      live.forEach(r => {
+        const id = String(r.id || ''); if(!id) return;
+        const v = kidsnewsQuizOf(r); if(!v) return;
+        const at = Number(r.updatedAt) || Number(r.ts) || 0;
+        const prev = kidsnewsSheetQuiz[id];
+        if(!prev || at >= (Number(prev.at) || 0)) kidsnewsSheetQuiz[id] = { v:v, at:at };
+      });
+      kidsnewsSheetQuizSave();
       const n = kidsnewsSheetIds.size;                 // 오늘 시트에서 확인한 기사(더하기만 한 누적)
       kidsnewsSheetCount = n;
       kidsnewsSheetLast = n > 0 ? 'on' : 'empty';
@@ -13669,6 +13771,11 @@ function renderKidsnewsSyncSettings(){
     else if(kidsnewsSheetLast === 'empty') t += ' · 오늘은 아직 읽은 기록이 없어요';
     else if(kidsnewsSheetLast === 'error') t += ` · ⚠️ ${kidsnewsSheetErr}`;
   }
+  /* 2026-12-18 — 퀴즈를 틀린 기사는 보상에서 빠진다는 것을 부모가 바로 알 수 있게 */
+  if(!t.includes('아직 읽은 기록이 없어요')){
+    const wrong = kidsnewsWrongCount();
+    if(wrong > 0) t += ` · 퀴즈 오답 ${wrong}편은 보상에서 빠졌어요`;
+  }
   st.textContent = t;
 }
 function syncKnPassReveal(){
@@ -13762,14 +13869,14 @@ function newsPopFill(stage){
   const bolt = document.getElementById('newsPopBolt');
   if(st.targetXp >= 2){
     if(title) title.textContent = '오늘의 신문 3편 완독!';
-    if(praise) praise.textContent = '루카, 오늘 신문 기사 3편을 읽고 퀴즈까지 모두 풀었구나!';
+    if(praise) praise.textContent = '루카, 오늘 신문 기사 3편을 읽고 퀴즈를 모두 맞혔구나!';
     if(badge) badge.textContent = st.delta > 1 ? '⚡ 강화 XP +2' : '⚡ 강화 XP +1';   // 배지엔 오늘 합계를 붙이지 않는다(아래 한 줄에만)
     if(note) note.textContent = st.delta > 1 ? '미션 기사 +1 · 기사 3편 완독 +1 — 오늘 합계 +2'
                                              : '기사 3편을 다 읽어서 +1 이 더 쌓였어요 (오늘 총 +2)';
     if(bolt) bolt.textContent = st.delta > 1 ? '⚡ +2' : '⚡ +1';
   }else{
     if(title) title.textContent = '오늘의 신문 미션 달성!';
-    if(praise) praise.textContent = '루카, 오늘 미션 기사를 끝까지 읽었구나! (기사 3편 읽으면 +1 더!)';
+    if(praise) praise.textContent = '루카, 오늘 미션 기사를 읽고 퀴즈도 맞혔구나! (기사 3편 모두 맞히면 +1 더!)';
     if(badge) badge.textContent = '⚡ 강화 XP +1';
     if(note) note.textContent = '미션 기사를 다 읽어서 자동으로 쌓였어요';
     if(bolt) bolt.textContent = '⚡ +1';
