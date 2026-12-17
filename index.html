@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>LUKA DAILY ROUTINE</title>
+<!-- 2026-12-18 — 📰 신문기본 총 편수 7 → 3 (신문 앱 지면 개편에 맞춤)
+     · 배경 — 어제 밤 '오늘의 신문(kidsnews)' 이 1면 1편 + 아래 2편 = 총 3편(MAX_TOTAL = 3)으로 개편됐다.
+       피드(/kidsnews/data/feed.json)는 오늘 3편(a1 · a2 · a3)을 준다.
+     · 바꾼 곳 — 피드를 못 받을 때 쓰는 기본값 KIDSNEWS_DEFAULT_TOTAL 7 → 3 (설명·주석의 7편도 3편으로).
+       화면에 '0/7' 처럼 총 편수를 박아 둔 곳은 없었다 — 표시는 이미 '3편' 문구와 KIDSNEWS_THREE(3) 를 쓴다.
+     · 실제 피드를 받으면 total 은 늘 받은 기사 수(ids.length)로 정해지므로, 지면이 다시 늘어도 그대로 따라간다.
+     · 화면·문구·보상 규칙은 그대로. APP_VERSION v3.8.0 유지(보수적 버전 원칙) · sw.js 없음. -->
 <!-- 2026-12-18 — 📰 신문 퀴즈를 틀린 기사는 강화 XP 보상에서 뺀다 (사용자 요청 "그리고 신문 문제를 틀리면 루틴 보상 주지 말자"
      + "루틴앱 설명서에도 적어줘")
      · 바뀐 규칙 — 한 기사의 퀴즈(content·word) 중 하나라도 ok !== true 면 그 기사는 세지 않는다.
@@ -159,7 +166,7 @@
      · 축하 팝업 문구·배지도 단계별(미션 달성 +1 / 3편 완독 +2)로 바뀌고,
        미션 팝업을 본 날 나중에 3편을 채우면 '3편 완독' 팝업이 한 번 더 뜬다.
      · 기사 ID·전체 기사 수는 오늘의 신문 피드(/kidsnews/data/feed.json)에서 받아 오고,
-       못 받으면 luka.kidsnews.done.v1 의 leadId/totalCount → 기본값(a1 · 7편) 순으로 쓴다.
+       못 받으면 luka.kidsnews.done.v1 의 leadId/totalCount → 기본값(a1 · 3편) 순으로 쓴다.
      · 신문 기록이 오늘 목표(+2)에 못 미치면 시트 확인을 30초 간격으로 계속한다.
      · 그 밖(루틴·공부·도감·소리·타임머신·신문 시트 연동)은 v3.10.0 그대로다. -->
 <!-- v3.10.0 — 📰 신문 미션 달성 축하 팝업 (사용자가 고른 시안 work/routine-news-popup-mock 그대로)
@@ -13279,7 +13286,7 @@ const KIDSNEWS_LOG_KEY = 'luka.kidsnews.log.v1';           // 신문 앱의 원�
 const KIDSNEWS_QUIZ_KEY = 'luka.kidsnews.quiz.v1';         // { date, map:{ id:{v:'ok'|'bad', at} } } — 시트에서 확인한 퀴즈 결과
 const KIDSNEWS_FEED_URL = 'https://yuuunjk.github.io/kidsnews/data/feed.json';
 const KIDSNEWS_DEFAULT_LEAD = 'a1';                          // 1면 미션 기사(모든 호의 첫 기사)
-const KIDSNEWS_DEFAULT_TOTAL = 7;                            // 피드를 못 받을 때의 장문 기사 수(단신·사진 제외)
+const KIDSNEWS_DEFAULT_TOTAL = 3;                            // 피드를 못 받을 때의 장문 기사 수(단신·사진 제외) — 12-17 지면 개편으로 1면 1 + 아래 2 = 3편
 const KIDSNEWS_THREE = 3;                                    // '3편 읽고 퀴즈까지' = 두 번째 단계
 const KIDSNEWS_SYNC_KEY = 'luka.kidsnewsSync.v1';        // { url, token, lastAt } — 이 기기에만
 const KIDSNEWS_SYNC_DEV_KEY = 'luka.kidsnewsSync.dev.v1';
@@ -13294,7 +13301,8 @@ function kidsnewsTodayKey(){
 /* ---------- v3.11.0 — 오늘의 미션 기사 ID · 전체 기사 수 ----------
    ① 이 기기의 신문 기록(luka.kidsnews.done.v1)에 leadId/articleIds/totalCount 가 있으면 그것을,
    ② 없으면 오늘의 신문 피드(data/feed.json)에서 받아 둔 값(오늘 날짜일 때)을,
-   ③ 그것도 없으면 기본값(a1 · 7편)을 쓴다. 단신·사진(shorts)은 articles 에 원래 들어 있지 않다. */
+   ③ 그것도 없으면 기본값(a1 · 3편)을 쓴다. 단신·사진(shorts)은 articles 에 원래 들어 있지 않다.
+      2026-12-18 — 신문 지면이 1면 1 + 아래 2 = 3편으로 줄어 기본값도 7 → 3 으로 맞췄다. */
 let kidsnewsFeedCache = kidsnewsFeedLoad();
 let kidsnewsFeedPromise = null;
 function kidsnewsFeedLoad(){
