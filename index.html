@@ -14277,19 +14277,21 @@ function renderSheetSettings(){
 /* ---------- tabs ---------- */
 const TAB_IDS = { dash:'tabDash', study:'tabStudy', center:'tabCenter', dex:'tabDex', guide:'tabGuide' };
 let curTab = 'dash';
-/* ---------- 🔄 새로고침해도 보던 탭 그대로 (2026-12-08) ----------
+/* ---------- 🔄 새로고침해도 보던 탭 그대로 (2026-12-08 → 2026-12-18) ----------
    폰에서 아래로 당겨 새로고침하면 화면이 처음부터 다시 그려져 늘 루틴 탭으로 돌아간다.
-   보던 상단 탭과 도감 필터를 localStorage 'luka.routine.tab.v1' 에 적어 두고 다시 열 때 그 탭으로.
-   (루틴 기록·도감·강화권은 원래 쓰던 LS_KEY 그대로다 — 이 키는 화면 자리만 담는다.) */
+   보던 상단 탭과 도감 필터를 sessionStorage 'luka.routine.tab.v1' 에 적어 두고 다시 열 때 그 탭으로.
+   (루틴 기록·도감·강화권은 원래 쓰던 LS_KEY 그대로다 — 이 키는 화면 자리만 담는다.)
+   2026-12-18 — localStorage → sessionStorage (사용자: "모든 앱은 종료했다가 새로 열면 가장 기본적인
+   홈화면을 열도록 해"). 같은 창에서 새로고침하면 보던 탭 그대로, 앱을 끝까지 닫았다 새로 열면 늘 🏠 루틴 탭. */
 const TAB_KEY = 'luka.routine.tab.v1';
 const TAB_KEYS = Object.keys(TAB_IDS);
 const DEX_FILTERS = ['all','caught','rare','legend'];
 function readTabState(){
-  try{ const o = JSON.parse(localStorage.getItem(TAB_KEY) || 'null'); return (o && typeof o === 'object') ? o : null; }catch(e){ return null; }
+  try{ const o = JSON.parse(sessionStorage.getItem(TAB_KEY) || 'null'); return (o && typeof o === 'object') ? o : null; }catch(e){ return null; }
 }
 function saveTabState(){
   try{
-    localStorage.setItem(TAB_KEY, JSON.stringify({
+    sessionStorage.setItem(TAB_KEY, JSON.stringify({
       tab: TAB_KEYS.indexOf(curTab) >= 0 ? curTab : 'dash',
       dex: DEX_FILTERS.indexOf(dexFilter) >= 0 ? dexFilter : 'all',
       at: Date.now()
