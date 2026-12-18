@@ -4,6 +4,23 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>LUKA DAILY ROUTINE</title>
+<!-- v3.9.0 — 🧩 평일 조각 수집 → 주말 정산 데이 (2026-12-18 사용자 확정 규칙)
+     · 월~금 아침(시간 내)·오후(시간 내) 루틴 = 몬스터볼 퍼즐 조각 +1 (하루 최대 2) · 토요일 아침 루틴까지 +1
+       (일요일·토요일 오후는 없음) → 한 주 최대 11조각, 보상 기준 10조각.
+     · 주말 정산 데이 = 토·일 10:30 ~ 20:00 (20:01부터 닫힘) 또는 부모 설정 '강제로 주말 정산 데이 열기(미리보기)' 토글.
+       1~3조각 보상 없음(다음 주 이월) · 4~6 몬스터볼[일반 직접 선택] · 7~8 수퍼볼[희귀 랜덤 + 일반 직접 선택] ·
+       9조각 이상 하이퍼볼[희귀 직접 선택 + 일반 랜덤 + 마스터볼 조각 +1].
+       '정산 완료'(주 1회) → 이번 주 조각 0 · 1~3 이월분 · 마스터볼 조각 · 강화 XP 는 유지.
+     · 전설의 포켓몬은 주간 랜덤 뽑기에서 빠지고, 마스터볼 조각 MASTER_MAX(3)개 누적 → [마스터볼 열기: 전설의 포켓몬 확정 포획].
+     · 첫 주 예외: 2026-12-18(금) 밤 ~ 2026-12-27(일) 23:59 이 한 주 (12-19·20 정산 없음 · 첫 정산은 12-26·27).
+       2026-12-28(월)부터 정상 월~일 주 (매주 토·일 10:30~20:00 정산).
+     · 평일 잠금: 경험치 100 즉시 포획(maybeCatch)·도감 등록 애니메이션·강화 XP 교환(8개→강화권 1장, 자동 교환도 없앰)·
+       포켓몬 강화는 주말 정산 데이에만. 평일에는 모인 조각·강화 XP 숫자만 담백하게 보여 준다.
+     · 화면: 상단 '다음 목표' 칸 → 🧩 이번 주 퍼즐 조각(총 n / 10 · 완성 예정 볼) · 루틴 구역 맨 위 🎁 주말 정산 데이 띠
+       · 도감 머리에 🔮 마스터볼 조각 n / 3. 요일별 조각 수는 표시하지 않는다.
+     · 데이터: state.piece = { week, count, settled, settledTier, settledCount, master, claim } · state.settlePreview ·
+       day.pieceAward. 기존 도감·파트너·XP(state.xp)·과일·강화 XP/강화권·시트/드라이브 백업·비상비번 1004·sessionStorage 탭 기억은 그대로.
+       서비스 워커(sw.js) 없음. APP_VERSION v3.8.0 → v3.9.0 -->
 <!-- 2026-12-18 — 📰 오늘의 신문 보상·팝업·설명서 항목 제거
      (사용자 요청 "그냥 루틴에 보상 넣지 않을래. 신문은 그냥 신문 그 자체로 하자. 루틴에도 팝업 기능과 강화xp 주는 거 없애. 설명서에서도 삭제해.")
      · 걷어낸 것 — 오늘의 신문(kidsnews) 강화 XP 지급(kidsnewsAwardNow · newsRewards · newsDates · kidsnewsQuiz*),
@@ -4850,6 +4867,270 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
     .pline .pm{line-height:1.75;}
     .prayer-body{padding:12px 11px;}
   }
+  /* ===== v3.9.0 — 🧩 평일 조각 수집 → 주말 정산 데이 ===== */
+  header.sky .hxp-routine{cursor:pointer; -webkit-tap-highlight-color:transparent;}
+  header.sky .hxp-routine:active{transform:scale(.97);}
+  header.sky .hxp-routine:focus-visible{outline:3px solid #ffd75e; outline-offset:2px;}
+  header.sky .hxp-lk{display:none; font-size:.88em; line-height:1;}
+  header.sky .hxp-boost.locked .hxp-lk{display:inline;}
+  header.sky .hxp-boost.locked .hxp-gauge i.on{background:linear-gradient(180deg,#d9d2bf,#bcb39c); border-color:#a89f88;}
+  header.sky .hxp-boost{cursor:pointer;}
+
+  /* 주말 정산 데이 띠 (루틴 구역 맨 위) */
+  .settlebar{flex:0 0 auto; display:flex; align-items:center; gap:10px; width:100%; min-width:0;
+    border:none; font-family:inherit; text-align:left; cursor:pointer; border-radius:13px;
+    padding:7px 12px; line-height:1.2; color:#5b4a34; background:#fffdf7;
+    box-shadow:inset 0 0 0 1.5px #e6dcc3; -webkit-tap-highlight-color:transparent; min-height:38px;}
+  .routinebox.is-rest .settlebar{margin-bottom:8px;}
+  .settlebar .sb-t{font-size:13.5px; font-weight:900; white-space:nowrap; color:#6b573c;}
+  .settlebar .sb-sub{font-size:12.5px; font-weight:800; color:#8a7a66; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .settlebar .sb-mb{font-size:12px; font-weight:900; color:#6d4fa8; white-space:nowrap; margin-left:auto;}
+  .settlebar .sb-mb b{font-variant-numeric:tabular-nums;}
+  .settlebar .sb-act{font-size:12.5px; font-weight:900; white-space:nowrap; padding:3px 10px; border-radius:999px;
+    background:#f1ecdd; color:#8a7a66; flex:0 0 auto;}
+  .settlebar.locked .sb-act{box-shadow:inset 0 0 0 1.5px #e6dcc3;}
+  .settlebar.open{background:linear-gradient(180deg,#fff8da 0%,#ffe8a3 100%);
+    box-shadow:inset 0 0 0 2px #ecc24a, 0 3px 10px rgba(200,150,20,.22);}
+  .settlebar.open .sb-t{color:#8a5a00;}
+  .settlebar.open .sb-sub{color:#8a6a1e;}
+  .settlebar.open .sb-act{background:linear-gradient(180deg,#8bd46b 0%,#5aa943 100%); color:#fff; box-shadow:0 2px 0 #458c36;}
+  .settlebar.preview{box-shadow:inset 0 0 0 2px #9ec8ff, 0 3px 10px rgba(60,120,200,.16);}
+  .settlebar:active{transform:translateY(1px);}
+  .settlebar:focus-visible{outline:3px solid #7bb7ff; outline-offset:2px;}
+
+  /* 부모 설정 — 미리보기 토글 */
+  #settlePreviewSwWrap .tgrow{display:flex; align-items:center; gap:10px; background:#fffdf7; border:1.5px solid #f1e3bd;
+    border-radius:11px; padding:8px 10px;}
+  .tgrow .tl{flex:1; min-width:0; line-height:1.25;}
+  .tgrow .tl b{display:block; font-size:13.5px; color:#4a3b2a;}
+  .tgrow .tl i{font-style:normal; font-size:11px; color:#8a7a66;}
+  .tgrow .switch{flex:0 0 auto; width:52px; height:29px; border-radius:999px; border:none; position:relative; cursor:pointer;
+    background:#cfc7b4; box-shadow:inset 0 2px 4px rgba(90,70,30,.2); font-family:inherit; padding:0;}
+  .tgrow .switch.on{background:linear-gradient(180deg,#8ad46a,#63b447);}
+  .tgrow .switch i{position:absolute; top:3px; left:3px; width:23px; height:23px; border-radius:50%; background:#fff;
+    box-shadow:0 2px 4px rgba(60,50,20,.3); font-style:normal; transition:left .15s;}
+  .tgrow .switch.on i{left:26px;}
+  .tgrow .switch.on i::after{content:'✓'; position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-size:13px; font-weight:900; color:#3f8a2a;}
+  .tgstate{margin-top:6px; background:#fff2cc; border:1.5px solid #f0d68b; border-radius:9px; padding:5px 9px;
+    font-size:11.5px; font-weight:800; color:#7a5b00; line-height:1.35;}
+
+  /* 🎁 주말 정산 데이 모달 */
+  .stlov{z-index:52; background:rgba(28,40,60,.62); padding:14px;}
+  .stl-card{width:min(1120px, 100%); max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px); display:flex; flex-direction:column;
+    background:#fffdf7; border:3px solid #ffd94d; border-radius:24px; overflow:hidden;
+    box-shadow:0 16px 44px rgba(30,44,66,.42); animation:pop .32s cubic-bezier(.3,1.4,.6,1);}
+  .stl-head{flex:0 0 auto; display:flex; align-items:center; gap:10px; padding:10px 18px;
+    background:linear-gradient(180deg,#fff3cf 0%,#ffe6ac 100%); border-bottom:2px dashed #efd28c;}
+  .stl-head .stl-emo{font-size:26px; line-height:1;}
+  .stl-head h2{margin:0; font-size:22px; font-weight:900; color:#6b4b12; letter-spacing:-.5px; white-space:nowrap;}
+  .stl-head .stl-range{background:#fffaf0; border:1.5px solid #e9cd84; color:#8a6a1e; border-radius:999px;
+    padding:3px 11px; font-size:12px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .stl-head .stl-x{margin-left:auto; flex:0 0 auto; width:32px; height:32px; border-radius:50%; cursor:pointer;
+    background:#fffaf0; border:1.5px solid #e6d3a2; color:#8a7a66; font-family:inherit; font-weight:900; font-size:15px;}
+  .stl-head .stl-x:active{transform:scale(.94);}
+  .stl-body{flex:1 1 auto; min-height:0; display:grid; grid-template-columns:minmax(0,1.62fr) minmax(0,1fr); gap:14px;
+    padding:14px 18px 16px; overflow:auto;}
+  .stl-main,.stl-side{min-height:0; display:flex; flex-direction:column; gap:11px;}
+  .stl-hero{position:relative; flex:0 0 auto; display:flex; align-items:center; gap:18px; padding:12px 20px 12px 16px;
+    border-radius:18px; border:2px solid #f6dd9c; overflow:hidden;
+    background:radial-gradient(90% 120% at 14% 50%, #fff7dc 0%, #ffefbf 55%, #ffe6a8 100%);}
+  .stl-hero .stl-spark{position:absolute; color:#ffd94d; font-size:20px; opacity:.9;}
+  .stl-hero .sp1{left:120px; top:12px;} .stl-hero .sp2{left:22px; bottom:12px; font-size:14px;} .stl-hero .sp3{left:142px; bottom:14px; font-size:13px;}
+  .stl-hero .stl-bigball{width:112px; height:112px; flex:0 0 auto; filter:drop-shadow(0 6px 10px rgba(120,90,20,.25));}
+  .stl-hero .stl-bigball svg{display:block; width:100%; height:100%;}
+  .stl-hero .stl-pzbig{width:112px; height:112px; flex:0 0 auto; display:flex; align-items:center; justify-content:center;
+    background:#fffaf0; border-radius:50%; box-shadow:inset 0 0 0 2px #f0dfb4;}
+  .stl-hero .stl-pzbig svg{width:74px; height:74px;}
+  .stl-hero .stl-pzbig .pc.on path{fill:#ffb81f; stroke:#d98a0c; stroke-width:1;}
+  .stl-hero .stl-pzbig .pc.empty path{fill:#f5efe2; stroke:#e2d7be; stroke-width:1;}
+  .stl-hinfo{min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:2px;}
+  .stl-htag{display:inline-flex; align-items:center; gap:4px; background:#fffaf0; border:1.5px solid #eccb6e; color:#8a6200;
+    border-radius:999px; padding:2px 10px; font-size:12px; font-weight:900; white-space:nowrap;}
+  .stl-hinfo h2{margin:4px 0 0; font-size:clamp(22px, 3.2vh, 34px); font-weight:900; color:#22386b; letter-spacing:-1px; line-height:1.08;}
+  .stl-hinfo h2 em{font-style:normal; color:#e07b00;}
+  .stl-pieces{display:flex; gap:3px; margin-top:6px;}
+  .stl-pieces svg{width:clamp(18px,2.7vh,26px); height:clamp(18px,2.7vh,26px); display:block;}
+  .stl-pieces .pc path{fill:#ffb81f; stroke:#d98a0c; stroke-width:1;}
+  .stl-pieces .pc.empty path{fill:#fff8e6; stroke:#e3cfa0; stroke-width:1;}
+  .stl-hnote{margin-top:5px; font-size:12.5px; font-weight:800; color:#9a7b3a;}
+  .stl-rewards{flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:8px; padding:11px 14px 12px;
+    background:#fff; border:1.5px solid #efe5cf; border-radius:18px;}
+  .stl-rh{display:flex; align-items:center; flex:0 0 auto;}
+  .stl-rh b{font-size:16px; font-weight:900; color:#4a3b2a;}
+  .stl-rh span{margin-left:auto; font-size:12px; font-weight:800; color:#a2937e;}
+  .stl-noreward{flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+    text-align:center; font-size:13.5px; font-weight:800; color:#8a7a66; line-height:1.5;
+    background:#fffaf0; border:1.5px dashed #e6dcc0; border-radius:14px; padding:12px;}
+  .stl-rw{flex:1 1 auto; min-height:54px; display:flex; align-items:center; gap:11px; padding:6px 12px;
+    border:1.5px solid #f0e6cf; border-radius:14px; background:#fffaf0;}
+  .stl-rw.got{background:#f7fbf3; border-color:#d7ecc9;}
+  .stl-ico{width:38px; height:38px; border-radius:50%; flex:0 0 auto; display:flex; align-items:center; justify-content:center; font-size:19px;}
+  .stl-ico svg{width:30px; height:30px; display:block;}
+  .stl-rw.rare .stl-ico{background:#efe4ff;}
+  .stl-rw.norm .stl-ico{background:#e6f1ff;}
+  .stl-rw.mb .stl-ico{background:#f3e9ff;}
+  .stl-tx{min-width:0; line-height:1.25;}
+  .stl-tx b{display:block; font-size:15.5px; font-weight:900; color:#3b3327;}
+  .stl-tx i{font-style:normal; font-size:11.5px; font-weight:800; color:#8a7a66;}
+  .stl-rw .stl-act, .stl-rw .stl-done, .stl-rw .stl-gain{margin-left:auto; flex:0 0 auto; white-space:nowrap;}
+  .stl-rw .stl-act{height:40px; padding:0 16px; border:none; border-radius:12px; cursor:pointer; font-family:inherit;
+    font-size:14px; font-weight:900; color:#fff;}
+  .stl-act.purple{background:linear-gradient(180deg,#8158d8,#6a3fb8); box-shadow:0 3px 0 #4d2c8c;}
+  .stl-act.blue{background:linear-gradient(180deg,#4a95e6,#2f7ad4); box-shadow:0 3px 0 #1f5aa8;}
+  .stl-act:active{transform:translateY(2px); box-shadow:none;}
+  .stl-done{display:inline-flex; align-items:center; height:34px; padding:0 13px; border-radius:999px;
+    background:#eaf7e2; border:1.5px solid #b4e29c; color:#3d7a2a; font-size:13px; font-weight:900;}
+  .stl-gain{display:inline-flex; align-items:center; height:34px; padding:0 12px; border-radius:999px;
+    background:#f5eeff; border:1.5px solid #d6c2f3; color:#5b3d8f; font-size:13.5px; font-weight:900;}
+  .stl-foot{flex:0 0 auto; display:flex; align-items:center; gap:12px; padding-top:1px;}
+  .stl-finish{flex:0 0 auto; height:50px; padding:0 26px; border:none; border-radius:15px; cursor:pointer;
+    font-family:inherit; font-size:19px; font-weight:900; color:#fff;
+    background:linear-gradient(180deg,#8bd46b 0%,#5aa943 100%); box-shadow:0 4px 0 #458c36;}
+  .stl-finish:active{transform:translateY(2px); box-shadow:0 2px 0 #458c36;}
+  .stl-finish:disabled{background:#d9d4c4; box-shadow:0 3px 0 #bfb8a4; color:#fbf9f2; cursor:default; transform:none;}
+  .stl-note{flex:1; font-size:12px; font-weight:800; color:#8a7a66; line-height:1.4;}
+  .stl-note b{color:#b07a00;}
+  .stl-mb{flex:1.05 1 0; min-height:0; display:flex; flex-direction:column; gap:4px; padding:12px 14px 12px;
+    border-radius:18px; border:2px solid #d6c2f3; background:linear-gradient(180deg,#f8f3ff 0%,#efe3ff 100%);}
+  .stl-mch{display:flex; align-items:center; gap:8px;}
+  .stl-mch b{font-size:15.5px; font-weight:900; color:#5b3d8f; letter-spacing:-.3px;}
+  .stl-mch .plus{margin-left:auto; background:#fff; border:1.5px solid #d6c2f3; color:#6a3fb8; border-radius:999px;
+    padding:2px 8px; font-size:11px; font-weight:900; white-space:nowrap;}
+  .stl-mcs{display:flex; align-items:center; gap:7px; margin-top:2px;}
+  .stl-mcs .t{font-size:12.5px; font-weight:800; color:#7a5aa8;}
+  .stl-mcs b{font-size:15px; font-weight:900; color:#5b3d8f; font-variant-numeric:tabular-nums;}
+  .stl-slot{position:relative; width:34px; height:34px; display:inline-flex;}
+  .stl-slot svg{width:34px; height:34px; display:block;}
+  .stl-slot.off svg{opacity:.25; filter:grayscale(1);}
+  .stl-slot .p1{position:absolute; right:-6px; top:-6px; background:#7ecb5f; color:#fff; border:1.5px solid #fff;
+    border-radius:999px; font-size:10px; font-weight:900; padding:1px 5px; white-space:nowrap; box-shadow:0 2px 4px rgba(0,0,0,.15);}
+  .stl-mcn{font-size:11px; font-weight:800; color:#8d7aa8; line-height:1.35;}
+  .stl-mbtn{margin-top:auto; width:100%; min-height:42px; border:none; border-radius:14px; cursor:pointer; padding:6px 8px;
+    font-family:inherit; font-size:14.5px; font-weight:900; color:#fff; letter-spacing:-.3px; line-height:1.25;
+    background:linear-gradient(180deg,#8f62dc,#6a3fb8); box-shadow:0 4px 0 #4a2a86, 0 6px 14px rgba(106,63,184,.28);}
+  .stl-mbtn:active{transform:translateY(2px); box-shadow:0 2px 0 #4a2a86;}
+  .stl-mbtn:disabled{background:#cfc6dd; box-shadow:0 3px 0 #b7adc6; color:#f7f4fb; cursor:default; transform:none;}
+  .stl-mbh{text-align:center; font-size:11.5px; font-weight:800; color:#5b3d8f;}
+  .stl-boost{flex:1 1 0; min-height:0; display:flex; flex-direction:column; gap:6px; padding:12px 14px 12px;
+    background:#fff; border:1.5px solid #efe5cf; border-radius:18px;}
+  .stl-xch{display:flex; align-items:center; gap:8px;}
+  .stl-xch b{font-size:15.5px; font-weight:900; color:#4a3b2a;}
+  .stl-xch .open{margin-left:auto; background:#eaf7e2; border:1.5px solid #b4e29c; color:#3d7a2a; border-radius:999px;
+    padding:2px 8px; font-size:11px; font-weight:900; white-space:nowrap;}
+  .stl-xcrow{display:flex; align-items:baseline; gap:7px; flex-wrap:wrap;}
+  .stl-xcrow .big{font-size:22px; font-weight:900; color:#e0900a; letter-spacing:-.5px;}
+  .stl-xcrow .lb{font-size:12.5px; font-weight:800; color:#6b5a3e;}
+  .stl-xcrow .rt{margin-left:auto; font-size:11.5px; font-weight:800; color:#8a7a66;}
+  .stl-xboxes{display:flex; gap:4px;}
+  .stl-xb{flex:1 1 0; height:14px; border-radius:5px; background:#f1ecdd; border:1.5px solid #e3d9bf;}
+  .stl-xb.f{background:linear-gradient(180deg,#ffd95a,#f5b400); border-color:#d79a00;}
+  .stl-xbtns{display:flex; gap:6px; margin-top:2px;}
+  .stl-xbtn{flex:1 1 0; min-width:0; min-height:40px; border:none; border-radius:12px; cursor:pointer; font-family:inherit;
+    font-size:13px; font-weight:900; padding:5px 6px; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .stl-xbtn.gold{background:linear-gradient(180deg,#ffdf6b,#ffc93c); color:#6b4a00; box-shadow:0 3px 0 #d9a40a;}
+  .stl-xbtn.ghost{background:#fff; border:2px solid #e6d9b8; color:#6b5a3e;}
+  .stl-xbtn:active{transform:translateY(2px);}
+  .stl-xbtn:disabled{opacity:.45; cursor:default; transform:none; box-shadow:none;}
+  .stl-xafter{font-size:11.5px; font-weight:800; color:#8a7a66;}
+  .stl-xafter b{color:#b07a00;}
+  .stl-xnote{margin-top:auto; font-size:11px; font-weight:800; color:#8a7a66; line-height:1.35;}
+
+  /* 🎯 포켓몬 직접 선택 팝업 */
+  .pickov{z-index:54; background:rgba(18,24,38,.62); padding:14px;}
+  .pick-card{width:min(1040px, 100%); max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px); display:flex; flex-direction:column;
+    background:#fffdf7; border:3px solid #ffd94d; border-radius:24px; overflow:hidden;
+    box-shadow:0 16px 44px rgba(30,44,66,.42); animation:pop .3s cubic-bezier(.3,1.4,.6,1);}
+  .pick-head{flex:0 0 auto; display:flex; align-items:flex-start; gap:10px; padding:12px 18px 8px;}
+  .pick-tag{background:#6a3fb8; color:#fff; border-radius:999px; padding:3px 10px; font-size:11.5px; font-weight:900; white-space:nowrap; margin-top:4px;}
+  .pick-tt{min-width:0;}
+  .pick-tt h2{margin:0; font-size:21px; font-weight:900; color:#3b3327; letter-spacing:-.5px; line-height:1.15;}
+  .pick-sub{margin-top:2px; font-size:12.5px; font-weight:800; color:#8a7a66;}
+  .pick-x{margin-left:auto; flex:0 0 auto; width:32px; height:32px; border-radius:50%; cursor:pointer;
+    background:#f7f1e2; border:1.5px solid #e6d9b8; color:#8a7a66; font-family:inherit; font-weight:900; font-size:15px;}
+  .pick-grid{flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain;
+    display:grid; grid-template-columns:repeat(auto-fill, minmax(118px, 1fr)); gap:8px; padding:4px 18px 8px; align-content:start;}
+  .pick-item{position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+    border:2px solid #ece1c9; border-radius:14px; background:#fffaf0; padding:7px 4px 7px; cursor:pointer; font-family:inherit;
+    min-width:0; -webkit-tap-highlight-color:transparent;}
+  .pick-item img{width:64px; height:64px; object-fit:contain; image-rendering:-webkit-optimize-contrast;}
+  .pick-item .pick-nm{font-size:13.5px; font-weight:900; color:#4a3b2a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;}
+  .pick-item .pick-ty{display:flex; gap:3px;}
+  .pick-item .pick-ty .t{font-size:9.5px; font-weight:900; border-radius:999px; padding:1px 6px; color:#fff; background:#9c8d70;}
+  .pick-item .pick-rar{position:absolute; left:6px; top:6px; font-size:9.5px; font-weight:900; border-radius:999px; padding:1px 6px;
+    background:#efe4ff; color:#6a3fb8;}
+  .pick-item.sel{border-color:#f5a623; background:#fff4d6; box-shadow:0 0 0 3px rgba(245,166,35,.22);}
+  .pick-item.sel .pick-mark{position:absolute; right:5px; top:5px; background:#f5a623; color:#fff; font-size:10px; font-weight:900;
+    border-radius:999px; padding:2px 6px; white-space:nowrap;}
+  .pick-empty{grid-column:1 / -1; text-align:center; padding:24px; font-size:14px; font-weight:800; color:#8a7a66;}
+  .pick-foot{flex:0 0 auto; display:flex; align-items:center; gap:10px; padding:9px 18px 11px; border-top:1.5px dashed #efe6d2;}
+  .pick-sel{display:flex; align-items:center; gap:7px; font-size:12.5px; font-weight:800; color:#8a7a66; min-width:0;}
+  .pick-sel img{width:30px; height:30px; object-fit:contain;}
+  .pick-sel b{font-size:15px; font-weight:900; color:#4a3b2a; white-space:nowrap;}
+  .pick-sp{flex:1 1 auto;}
+  .pick-cancel{flex:0 0 auto; height:42px; padding:0 18px; border-radius:12px; cursor:pointer; font-family:inherit;
+    background:#fff; border:2px solid #e6d9b8; color:#6b5a3e; font-size:14px; font-weight:900;}
+  .pick-ok{flex:0 0 auto; height:42px; padding:0 22px; border:none; border-radius:12px; cursor:pointer; font-family:inherit;
+    font-size:14.5px; font-weight:900; color:#fff; background:linear-gradient(180deg,#ffc24a,#f39c1b); box-shadow:0 3px 0 #c97c0a;}
+  .pick-ok:disabled{background:#d9d4c4; box-shadow:0 3px 0 #bfb8a4; color:#fbf9f2; cursor:default;}
+  .pick-cancel:active{transform:translateY(2px);}
+  .pick-ok:active:not(:disabled){transform:translateY(2px); box-shadow:0 1px 0 #c97c0a;}
+  #catchOverlay{z-index:56;}
+
+  /* 좁은 화면 — 주말 정산 모달은 한 줄로 접는다 */
+  @media (max-width: 900px){
+    .stl-body{grid-template-columns:1fr; overflow:auto; align-content:start;}
+    .stl-hero{flex-direction:row; padding:10px 14px;}
+    .stl-hero .stl-bigball{width:84px; height:84px;}
+    .stl-head h2{font-size:19px;}
+    /* 한 줄로 접힌 화면에서는 오른쪽 카드들이 찌그러지지 않게 제 높이를 그대로 쓴다 */
+    .stl-main, .stl-side{flex:0 0 auto;}
+    .stl-mb, .stl-boost{flex:0 0 auto;}
+    .stl-mbtn{margin-top:4px;}
+  }
+  @media (max-width: 560px){
+    .settlebar{flex-wrap:wrap; row-gap:2px; gap:4px 8px; padding:6px 10px;}
+    .settlebar .sb-mb{margin-left:0;}
+    .settlebar .sb-act{margin-left:auto;}
+    .settlebar .sb-sub{flex:1 1 100%; order:4; font-size:11.5px;}
+    .stl-card{border-width:2.5px; border-radius:20px;}
+    .stl-head{padding:8px 12px; gap:7px;}
+    .stl-head .stl-emo{font-size:20px;}
+    .stl-head h2{font-size:17px;}
+    .stl-head .stl-range{font-size:10.5px; padding:2px 8px;}
+    .stl-body{padding:10px 10px 12px; gap:10px;}
+    .stl-hero{gap:10px; padding:9px 10px;}
+    .stl-hero .stl-bigball{width:64px; height:64px;}
+    .stl-hero .stl-pzbig{width:64px; height:64px;}
+    .stl-hero .stl-pzbig svg{width:44px; height:44px;}
+    .stl-hinfo h2{font-size:21px;}
+    .stl-hnote{font-size:11px;}
+    .stl-rw{padding:5px 8px; gap:8px; min-height:50px;}
+    .stl-ico{width:32px; height:32px;}
+    .stl-ico svg{width:25px; height:25px;}
+    .stl-tx b{font-size:13.5px;}
+    .stl-tx i{font-size:10.5px;}
+    .stl-rw .stl-act{height:34px; padding:0 10px; font-size:12px;}
+    .stl-foot{flex-wrap:wrap; gap:6px;}
+    .stl-finish{height:44px; font-size:16px; padding:0 18px;}
+    .stl-note{flex:1 1 100%; font-size:11px;}
+    .stl-mch b, .stl-xch b{font-size:14px;}
+    .stl-mbtn{font-size:12.5px;}
+    .stl-xcrow .big{font-size:19px;}
+    .stl-xbtn{font-size:11.5px; white-space:normal;}
+    .pick-card{border-width:2.5px; border-radius:20px;}
+    .pick-head{padding:10px 12px 6px; gap:7px;}
+    .pick-tt h2{font-size:16.5px;}
+    .pick-sub{font-size:11px;}
+    .pick-grid{grid-template-columns:repeat(auto-fill, minmax(92px, 1fr)); gap:6px; padding:4px 10px 8px;}
+    .pick-item img{width:50px; height:50px;}
+    .pick-item .pick-nm{font-size:12px;}
+    .pick-foot{flex-wrap:wrap; padding:8px 10px 10px; gap:6px;}
+    .pick-sel{flex:1 1 100%;}
+    .pick-sp{display:none;}
+    .pick-cancel, .pick-ok{flex:1 1 0; padding:0 8px; font-size:13px;}
+  }
+
 </style>
 <!-- ===== App icon · 홈 화면 메타 (포켓몬 컨셉) ===== -->
 <link rel="icon" type="image/png" sizes="512x512" href="app-icon-512.png">
@@ -4934,17 +5215,18 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
           <!-- v47 — 보유 과일(간식) 배지: 오늘의 공부를 체크할 때마다 늘어난다 -->
           <span class="hxp-fruit zero" id="partnerFruit" aria-label="보유 과일 0개">🍎 0</span>
         </div>
-        <!-- 오른쪽 열 위 — 다음 목표 -->
-        <div class="hxp-card hxp-routine" title="이번 목표 포켓몬까지의 루틴 경험치">
-          <img class="hxp-art" id="wildArt" data-pid="1" data-pk="art" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/1.png" alt="다음 목표 포켓몬">
+        <!-- v3.9.0 — 오른쪽 열 위: '다음 목표(경험치 100)' → 🧩 이번 주 퍼즐 조각 진행률 (주말 정산 데이에 볼로 완성) -->
+        <div class="hxp-card hxp-routine" id="hxpPiece" role="button" tabindex="0" title="이번 주 퍼즐 조각 — 토·일 10:30~20:00 주말 정산 데이에 볼로 완성해요">
+          <img class="hxp-art" id="wildArt" data-pk="ball" alt="이번 주 퍼즐 조각">
           <div class="hxp-col">
-            <div class="hxp-lab"><span class="hxp-k">다음 목표</span><b id="wildName">이상해씨</b></div>
-            <div class="xpbar"><div class="xf" id="wildXpFill" style="width:0%"></div><div class="xt" id="wildXpText">0/100 XP</div></div>
+            <div class="hxp-lab"><span class="hxp-k">🧩 이번 주 조각</span><b id="wildName">조각 모으는 중</b></div>
+            <div class="xpbar"><div class="xf" id="wildXpFill" style="width:0%"></div><div class="xt" id="wildXpText">0 / 10 조각</div></div>
           </div>
         </div>
         <!-- 오른쪽 열 아래 — ⚡ 강화 XP (위 칸과 너비가 같다) -->
-        <div class="hxp-card hxp-boost" id="hxpBoost" title="⚡ 강화 XP 8개를 모으면 포켓몬 강화권 1장">
-          <div class="hxp-lab"><span class="hxp-k">⚡<span class="hxp-word"> 강화 XP</span></span><b id="hxpCnt">0/8</b><span class="hxp-tk" id="hxpTicket">🎟 0장</span></div>
+        <!-- v3.9.0 — ⚡ 강화 XP → 🎟 강화권 교환은 주말 정산 데이에만 (평일에는 🔒 표시) -->
+        <div class="hxp-card hxp-boost" id="hxpBoost" role="button" tabindex="0" title="⚡ 강화 XP 8개 = 주말 정산 데이에 강화권 1장">
+          <div class="hxp-lab"><span class="hxp-k">⚡<span class="hxp-word"> 강화 XP</span></span><b id="hxpCnt">0/8</b><span class="hxp-lk" id="hxpLock" title="주말 정산 데이에 교환할 수 있어요" aria-label="주말 정산 데이에 교환">🔒</span><span class="hxp-tk" id="hxpTicket">🎟 0장</span></div>
           <div class="hxp-gauge" id="hxpGauge" aria-hidden="true"></div>
         </div>
       </div>
@@ -5047,6 +5329,14 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
        휴식 화면(#tasks.has-rest)은 그 자체가 카드라서 이 박스는 테두리 없이 물러난다. -->
   <div class="routinebox" id="routineBox">
 
+    <!-- v3.9.0 — 🎁 주말 정산 데이 띠 (평일 잠금 · 토·일 10:30~20:00 또는 미리보기 토글 ON) -->
+    <button class="settlebar locked" id="settleBar" type="button">
+      <span class="sb-t">🎁 주말 정산 데이</span>
+      <span class="sb-sub" id="settleBarSub"></span>
+      <span class="sb-mb" id="settleBarMb"></span>
+      <span class="sb-act" id="settleBarAct">🔒 잠김</span>
+    </button>
+
     <!-- ======= v91 — 🍚 아침 식사 보너스 (아침 루틴 화면에서만 보인다) =======
          루틴 완료 판정과는 따로 — 체크해도 아침 루틴 카드는 그대로, 강화 XP +1 만 준다. -->
     <div class="mealbar" id="mealBar" hidden>
@@ -5145,19 +5435,24 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
         <span class="sub">내가 받는 보상을 한눈에 모아 봤어요!</span>
       </div>
       <div class="guide-grid">
-        <section class="gcard g-routine wide" aria-label="하루 루틴과 포켓몬 포획">
-          <h3><span class="ic">🏃</span>하루 루틴 → 새 포켓몬!</h3>
+        <section class="gcard g-routine wide" aria-label="하루 루틴과 주말 정산">
+          <h3><span class="ic">🧩</span>평일 루틴 → 퍼즐 조각 → 주말 정산!</h3>
           <div class="gformula">
-            <span class="gf">☀️ 아침 <b>+50</b></span>
+            <span class="gf">☀️ 아침 <b>+1조각</b></span>
             <span class="op">+</span>
-            <span class="gf">🎒 오후 <b>+50</b></span>
+            <span class="gf">🎒 오후 <b>+1조각</b></span>
             <span class="op">=</span>
-            <span class="gf hot"><b>100 XP</b></span>
+            <span class="gf hot">한 주 <b>최대 11조각</b></span>
             <span class="op">→</span>
-            <span class="gf ball">🔴 새 포켓몬 <b>1마리</b></span>
+            <span class="gf ball">🎁 주말 정산 <b>볼 완성</b></span>
           </div>
           <ul>
-            <li>🗓️ 공휴일은 아침 루틴(07:00~12:00) 하나로 <b>경험치 +100</b> · 포켓몬 1마리</li>
+            <li>🗓️ <b>월~금</b> 아침 루틴(시간 안에) <b>+1조각</b> · 오후 루틴(시간 안에) <b>+1조각</b> — 하루 최대 2조각</li>
+            <li><b>토요일 아침 루틴</b>도 <b>+1조각</b>! 일요일과 토요일 오후는 조각이 없어요 (한 주 최대 11조각 · 기준 10조각)</li>
+            <li>🎁 <b>주말 정산 데이 — 토·일 10:30 ~ 20:00</b> (일주일에 한 번): 1~3조각은 다음 주로 이월 · <b>4~6 몬스터볼</b> 일반 1마리 직접 선택 · <b>7~8 수퍼볼</b> 희귀 1마리 랜덤 + 일반 1마리 직접 선택 · <b>9조각 이상 하이퍼볼</b> 희귀 1마리 직접 선택 + 일반 1마리 랜덤 + <b>마스터볼 조각 +1</b></li>
+            <li>🔮 <b>마스터볼 조각 3개</b>가 모이면 주말 정산 데이에서 <b>[마스터볼 열기]</b> — 전설의 포켓몬을 확정으로 잡아요 (주간 랜덤 뽑기에는 전설이 나오지 않아요)</li>
+            <li>⚡ <b>강화 XP 교환(8개 = 강화권 1장)</b>과 <b>포켓몬 강화</b>도 주말 정산 데이에만 열려요. 평일에는 숫자만 쌓여요</li>
+            <li>🗓️ 공휴일 모드는 아침 루틴(07:00~12:00) 하나로 <b>경험치 +100</b> — 월~금·토요일이면 <b>조각 +1</b> (일요일은 조각 없음)</li>
             <li>놓친 루틴은 쉬는 화면의 <b>[🕘 지난 모험 도전]</b>으로 마저 할 수 있어요 (부모님 확인)</li>
             <li>다음 루틴을 미리 하고 싶으면 쉬는 화면의 <b>[⏩ 다음 모험 미리 하기]</b>로 당겨서 할 수 있어요 (부모님 확인)</li>
             <li>오후 루틴을 끝내면 쉬는 화면의 파트너 말풍선 안에 <b>📚 오늘의 공부 N개 남았어!</b>가 나와요 — 누르면 공부 탭으로 바로 가요</li>
@@ -5166,7 +5461,7 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
             <li>아침 식사 카드의 <b>🙏 식사 전 기도 · 식사 후 기도</b> — 누르면 기도문이 커다란 글씨로 떠요 (기도를 봐도 루틴 체크는 그대로예요)</li>
             <li>🔥 마음 스킬을 소리 내어 3번 읽고 하이퍼볼 3개를 채우면 강화 XP +1!</li>
           </ul>
-          <div class="note">체크를 풀면 그 루틴에서 받은 경험치도 같이 돌아가요</div>
+          <div class="note">체크를 풀면 그 루틴에서 받은 조각도 같이 돌아가요</div>
         </section>
 
         <section class="gcard g-night" aria-label="잘 준비 루틴">
@@ -5232,8 +5527,8 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
             <li>포켓몬센터 미션을 한 번 할 때마다 <b>⚡ 강화 XP +1</b></li>
             <li>⚡ 강화 XP는 <b>🔥 마음 스킬 3개</b>·<b>🍚 7시 50분 전에 식사를 끝냈어요!</b>(등교 아침)·<b>✓ 스스로 했어요</b>(공부)·<b>21:40 전 잘 준비 완료</b>로도 모을 수 있어요</li>
             <li>미션마다 하루에 할 수 있는 <b>횟수</b>가 정해져 있어요</li>
-            <li><b>⚡ 강화 XP 8칸</b>을 다 모으면 <b>🎟 강화권 1장</b>!</li>
-            <li>도감에서 🎟 강화권을 쓰면 <b>HP +10 · 공격 +5 · 방어 +5 · 전투력 +30</b></li>
+            <li><b>⚡ 강화 XP 8개</b>를 모으면 <b>주말 정산 데이</b>에 <b>🎟 강화권 1장</b>으로 바꿔요 (평일에는 모은 숫자만 쌓여요)</li>
+            <li>도감에서 🎟 강화권을 쓰면 <b>HP +10 · 공격 +5 · 방어 +5 · 전투력 +30</b> (포켓몬 강화는 주말 정산 데이에만 열려요)</li>
           </ul>
         </section>
 
@@ -5473,6 +5768,53 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
     <div class="catch-pow" id="catchPow"></div>
     <p id="catchText"></p>
     <button class="bigbtn" id="catchOk">좋아요!</button>
+  </div>
+</div>
+
+<!-- v3.9.0 — 🎁 주말 정산 데이 (토·일 10:30 ~ 20:00 · 또는 부모 설정 미리보기 토글) -->
+<div class="overlay stlov" id="settleOverlay" aria-hidden="true">
+  <div class="stl-card" role="dialog" aria-modal="true" aria-labelledby="stlTitle">
+    <div class="stl-head">
+      <span class="stl-emo" aria-hidden="true">🎉</span>
+      <h2 id="stlTitle">주말 정산 데이</h2>
+      <span class="stl-range" id="stlRange">토·일 10:30 ~ 20:00 · 일주일에 한 번</span>
+      <button class="stl-x" id="settleClose" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div class="stl-body">
+      <div class="stl-main">
+        <div class="stl-hero" id="stlHero"></div>
+        <div class="stl-rewards" id="stlRewards"></div>
+        <div class="stl-foot">
+          <button class="stl-finish" id="settleFinishBtn" type="button">정산 완료</button>
+          <div class="stl-note" id="settleFinNote"></div>
+        </div>
+      </div>
+      <div class="stl-side">
+        <div class="stl-mb" id="stlMaster"></div>
+        <div class="stl-boost" id="stlBoost"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- v3.9.0 — 🎯 포켓몬 직접 선택 팝업 (일반 / 희귀) -->
+<div class="overlay pickov" id="pickOverlay" aria-hidden="true">
+  <div class="pick-card" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
+    <div class="pick-head">
+      <span class="pick-tag" id="pickTag">직접 선택</span>
+      <div class="pick-tt">
+        <h2 id="pickTitle">포켓몬 1마리 직접 선택</h2>
+        <div class="pick-sub" id="pickSub">한 마리만 고를 수 있어요! 원하는 포켓몬을 눌러 주세요.</div>
+      </div>
+      <button class="pick-x" id="pickClose" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div class="pick-grid" id="pickGrid"></div>
+    <div class="pick-foot">
+      <div class="pick-sel" id="pickSel"></div>
+      <span class="pick-sp"></span>
+      <button class="pick-cancel" id="pickCancel" type="button">취소</button>
+      <button class="pick-ok" id="pickOk" type="button" disabled>이 포켓몬으로 결정</button>
+    </div>
   </div>
 </div>
 
@@ -6037,6 +6379,22 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
 
     <!-- 탭 3: 보상 · 도감 -->
     <div class="ppane" data-ppane="reward" role="tabpanel" aria-label="보상·도감">
+      <!-- v3.9.0 — 🎁 주말 정산 데이 미리보기 토글 -->
+      <div class="setcard">
+        <div class="psec first">🎁 주말 정산 데이 <span class="pbadge">미리보기</span></div>
+        <div id="settlePreviewSwWrap">
+          <div class="tgrow">
+            <div class="tl">
+              <b>강제로 주말 정산 데이 열기 (미리보기)</b>
+              <i>평일에도 주말 정산 화면을 미리 열어 볼 수 있어요</i>
+            </div>
+            <button class="switch" id="settlePreviewSw" type="button" role="switch" aria-checked="false" aria-label="강제로 주말 정산 데이 열기 (미리보기)"><i></i></button>
+          </div>
+        </div>
+        <div class="tgstate" id="settlePreviewState">미리보기 꺼짐 · 이번 주 0 / 10 조각 · 마스터볼 0 / 3</div>
+        <span class="phint">원래 주말 정산 데이는 토·일 10:30 ~ 20:00에 열려요</span>
+      </div>
+
       <!-- v3.7.0 — 🎁 보상 조정: 과일 · 스페셜 과일 · 강화 XP · 강화권을 한곳에 모으고 각각 +1 / −1 -->
       <div class="setcard">
         <div class="psec first">🎁 보상 조정</div>
@@ -6151,7 +6509,7 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
       </div>
 
       <div class="setcard soft">
-        <div class="psec first">📱 앱 버전 <span class="pbadge" id="appVerBadge">v3.8.0</span></div>
+        <div class="psec first">📱 앱 버전 <span class="pbadge" id="appVerBadge">v3.9.0</span></div>
         <span class="phint">1.x 루틴 → 2.x 웹앱·도감 → 3.x 시간표·타이머·자는 몬스터볼·드라이브 백업</span>
       </div>
 
@@ -6178,7 +6536,7 @@ let TOTAL_MIN = DEPART - WAKE;
 let simOffsetMs = 0;
 /* v3.8.0 — 앱 버전. 부모 설정(⚙️ 설정 > 💾 데이터·앱)의 📱 앱 버전 배지도 이 값으로 채운다.
    (2026-12-09 보수적 버전 정리로 표시 버전만 v3.12.0 → v3.8.0, 기능·화면은 v3.12.0 그대로) */
-const APP_VERSION = 'v3.8.0';
+const APP_VERSION = 'v3.9.0';
 (function(){ const b = document.getElementById('appVerBadge'); if(b) b.textContent = APP_VERSION; })();
 
 const TASKS = [
@@ -6854,6 +7212,625 @@ const DAYS_SHORT = ['일','월','화','수','목','금','토'];   // index = Dat
 const DAY_ORDER = [1,2,3,4,5,6,0];                          // 월 → 일
 const MIN_STUDY_ROWS = 8;                                    // 화면이 비어 보이지 않게 최소 8칸
 const BOOST_MAX = 8;                                          // ⚡ 강화 XP 8개 = 🎟 강화권 1장
+/* =========================================================
+   v3.9.0 — 🧩 평일 조각 수집 → 주말 정산 데이 (2026-12-18 사용자 확정 규칙)
+   · 월~금 아침(시간 내)·오후(시간 내) 루틴 = 몬스터볼 퍼즐 조각 +1 (하루 최대 2)
+     · 토요일 아침 루틴까지 +1 (일요일·토요일 오후는 없음) → 한 주 최대 11조각 · 기준 10조각
+   · 주말 정산 데이 = 토·일 10:30 ~ 20:00 (20:01부터 닫힘) 또는 부모 설정 '강제로 주말 정산 데이 열기(미리보기)'
+       1~3조각 보상 없음(다음 주 이월) · 4~6 몬스터볼[일반 직접 선택] · 7~8 수퍼볼[희귀 랜덤 + 일반 직접 선택]
+       9조각 이상 하이퍼볼[희귀 직접 선택 + 일반 랜덤 + 마스터볼 조각 +1]
+   · 마스터볼 조각 MASTER_MAX(3)개 → [마스터볼 열기: 전설의 포켓몬 확정 포획]
+   · 첫 주 예외: 2026-12-18(금) 밤 ~ 2026-12-27(일) 23:59 이 한 주 → 첫 정산은 12-26·27. 12-28(월)부터 월~일 주.
+   ========================================================= */
+const PIECE_GOAL = 10;                       // 보상 기준 조각 수 (9조각 이상 = 하이퍼볼)
+const MASTER_MAX = 3;                        // 🔮 마스터볼 조각 3개 → 전설의 포켓몬 확정 포획 (숫자만 바꾸면 4개도 된다)
+const FIRST_WEEK_END = '2026-12-27';         // 첫 주 예외: 12-18(금) 밤 ~ 12-27(일) 23:59
+const SETTLE_OPEN_MIN = 10*60 + 30;          // 주말 정산 데이 여는 시각 — 토·일 10:30
+const SETTLE_CLOSE_MIN = 20*60 + 1;          // 20:01 부터 닫힘 (20:00:59 까지 열려 있어요)
+const BALL_NAME = { monster:'몬스터볼', super:'수퍼볼', hyper:'하이퍼볼', none:'조각 모으는 중' };
+
+/* 퍼즐 조각 · 볼 아이콘 (외부 그림 없이 SVG — 시안과 같은 모양) */
+const PUZZLE_PATH = 'M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5C13 2.12 11.88 1 10.5 1S8 2.12 8 3.5V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7 1.49 0 2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5c1.38 0 2.5-1.12 2.5-2.5S21.88 11 20.5 11z';
+const BALL_DEF = {
+  monster: { top:'#ee4b4b', deco:'' },
+  super:   { top:'#3b82e6', deco:'<path d="M11 26 C15 15 22 9 30 8 L34 14 C27 15 22 20 19 29 Z" fill="#e94848"/><path d="M53 26 C49 15 42 9 34 8 L30 14 C37 15 42 20 45 29 Z" fill="#e94848"/>' },
+  hyper:   { top:'#2b3a67', deco:'<rect x="17" y="10" width="7" height="19" rx="1.5" fill="#ffd94d"/><rect x="40" y="10" width="7" height="19" rx="1.5" fill="#ffd94d"/><rect x="17" y="17" width="30" height="6" fill="#ffd94d"/>' },
+  master:  { top:'#7b4bb5', deco:'<circle cx="19" cy="17" r="5.5" fill="#ff9ed0"/><circle cx="45" cy="17" r="5.5" fill="#ff9ed0"/><path d="M21 27 L25 15 L32 22 L39 15 L43 27" fill="none" stroke="#fff" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>' }
+};
+let _ballUid = 0;
+function ballSvg(kind){
+  const b = BALL_DEF[kind] || BALL_DEF.monster, id = 'stbc' + (++_ballUid);
+  return '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">'
+    + '<defs><clipPath id="' + id + '"><circle cx="32" cy="32" r="29.5"/></clipPath></defs>'
+    + '<circle cx="32" cy="32" r="29.5" fill="#fff"/>'
+    + '<g clip-path="url(#' + id + ')"><rect x="0" y="0" width="64" height="32" fill="' + b.top + '"/>' + b.deco + '</g>'
+    + '<rect x="2.5" y="29.2" width="59" height="5.6" fill="#2b2b2b"/>'
+    + '<circle cx="32" cy="32" r="10.5" fill="#2b2b2b"/><circle cx="32" cy="32" r="6.8" fill="#fff"/>'
+    + '<circle cx="32" cy="32" r="2.8" fill="#fff" stroke="#2b2b2b" stroke-width="1.6"/>'
+    + '<circle cx="32" cy="32" r="29.5" fill="none" stroke="#2b2b2b" stroke-width="3"/></svg>';
+}
+function pieceSvg(filled){
+  return '<svg viewBox="0 0 24 24" class="pc' + (filled ? ' on' : ' empty') + '" aria-hidden="true" focusable="false"><path d="' + PUZZLE_PATH + '"/></svg>';
+}
+const _ballUriCache = {};
+function ballUri(kind){
+  if(_ballUriCache[kind]) return _ballUriCache[kind];
+  let svg;
+  if(kind === 'piece'){
+    svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="' + PUZZLE_PATH + '" fill="#ffc83d" stroke="#e09a16" stroke-width=".9"/></svg>';
+  }else{
+    svg = ballSvg(kind);
+  }
+  _ballUriCache[kind] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  return _ballUriCache[kind];
+}
+
+/* ---------- 주(週) 계산 · 정산 데이 시각 ---------- */
+function parseYmd12(key){
+  const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(String(key || ''));
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0, 0) : null;
+}
+/* 이 날짜가 속한 주의 일요일 키. 첫 주(2026-12-18 ~ 12-27)는 12-27 하나로 묶는다. */
+function weekEndKeyOf(d){
+  d = d || getNow();
+  const k = ymdKey(d);
+  if(k >= '2026-12-18' && k <= FIRST_WEEK_END) return FIRST_WEEK_END;
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0, 0);
+  const w = x.getDay();                                  // 0=일
+  x.setDate(x.getDate() + (w === 0 ? 0 : 7 - w));        // 그 주 일요일
+  return ymdKey(x);
+}
+function settleWeekDates(wk){
+  const sun = parseYmd12(wk) || parseYmd12(FIRST_WEEK_END);
+  const sat = new Date(sun.getFullYear(), sun.getMonth(), sun.getDate() - 1, 12, 0, 0);
+  return { sat, sun, satKey: ymdKey(sat), sunKey: ymdKey(sun) };
+}
+/* 지금이 주말 정산 데이인가 — 토·일 10:30 ~ 20:00, 또는 설정의 미리보기 토글 ON.
+   첫 주(12-18~12-27)는 12-19·20이 아니라 12-26·27이 정산 주말이다(weekEndKeyOf 가 처리). */
+function settleInfo(now){
+  now = now || getNow();
+  const wk = weekEndKeyOf(now);
+  const wd = settleWeekDates(wk);
+  const todayK = ymdKey(now);
+  const mins = now.getHours()*60 + now.getMinutes() + now.getSeconds()/60;
+  const inHours = mins >= SETTLE_OPEN_MIN && mins < SETTLE_CLOSE_MIN;
+  const day = (todayK === wd.satKey || todayK === wd.sunKey);
+  const preview = !!(state && state.settlePreview);
+  const open = preview || (day && inHours);
+  return { week: wk, satKey: wd.satKey, sunKey: wd.sunKey, day, inHours, preview, open, mins, todayK };
+}
+function settleOpen(){ return settleInfo().open; }
+/* 다음에 정산 데이가 열리는 시각 — 잠긴 띠의 카운트다운 */
+function nextSettleOpen(now){
+  now = now || getNow();
+  const wk = weekEndKeyOf(now);
+  const wd = settleWeekDates(wk);
+  const o1 = new Date(wd.sat.getFullYear(), wd.sat.getMonth(), wd.sat.getDate(), 10, 30, 0);
+  const o2 = new Date(wd.sun.getFullYear(), wd.sun.getMonth(), wd.sun.getDate(), 10, 30, 0);
+  if(o1 > now) return o1;
+  if(o2 > now) return o2;
+  const nSun = new Date(wd.sun.getFullYear(), wd.sun.getMonth(), wd.sun.getDate() + 7, 12, 0, 0);
+  return new Date(nSun.getFullYear(), nSun.getMonth(), nSun.getDate() - 1, 10, 30, 0);
+}
+function settleLeftText(ms){
+  ms = Math.max(0, ms);
+  const totalMin = Math.floor(ms / 60000);
+  const d = Math.floor(totalMin / 1440), h = Math.floor((totalMin % 1440) / 60), m = totalMin % 60;
+  return (d ? d + '일 ' : '') + (d || h ? h + '시간 ' : '') + m + '분';
+}
+function settleNextLabel(nxt){
+  return (ymdKey(nxt) === ymdKey() ? '오늘' : (nxt.getDay() === 6 ? '토요일' : '일요일')) + ' 10:30';
+}
+function pieceKindOf(n){ return n >= 9 ? 'hyper' : n >= 7 ? 'super' : n >= 4 ? 'monster' : 'none'; }
+
+/* ---------- 이번 주 조각 상태 (state.piece) ---------- */
+/* 주가 바뀌면 새 주로 넘긴다 — 안 쓴 조각(이월·미정산)은 count 그대로 이어 가고 정산 표시만 새로. */
+function syncPieceWeek(){
+  const wk = weekEndKeyOf(getNow());
+  if(!state.piece || typeof state.piece !== 'object') state.piece = { week:wk, count:0, settled:false, master:0, claim:{} };
+  const p = state.piece;
+  if(!p.claim || typeof p.claim !== 'object' || Array.isArray(p.claim)) p.claim = {};
+  if(p.week !== wk){
+    p.week = wk; p.settled = false; p.claim = {}; delete p.settledTier; delete p.settledCount;
+    try{ save(); }catch(e){}          /* 주가 넘어간 걸 바로 저장 (안 쓴 조각 count 는 그대로 이월) */
+  }
+  return p;
+}
+function pieceAwardOf(d){
+  if(!d.pieceAward || typeof d.pieceAward !== 'object') d.pieceAward = { morning:false, after:false };
+  return d.pieceAward;
+}
+/* 이 루틴이 조각을 주는 날인가 — 월~금 아침·오후, 토요일 아침까지 (일요일·토요일 오후는 없음) */
+function pieceDayAllows(key){
+  const wd = getNow().getDay();            // 0=일 … 6=토
+  if(key === 'morning') return wd >= 1 && wd <= 6;
+  if(key === 'after') return wd >= 1 && wd <= 5;
+  return false;
+}
+/* 시간 안에 마쳤는가 — 체크 되돌림(reclaim) · 지난 모험 · 미리 하기는 경험치와 같은 규칙으로 건너뛴다 */
+function pieceOnTime(key, now, reclaim, pastOpen){
+  if(reclaim || pastOpen) return true;
+  if(key === 'morning') return now <= DEPART;
+  if(key === 'after'){ const R = ROUTINES.after; return !(R && R.to && now > R.to); }
+  return false;
+}
+function awardPiece(key, d, now, opts){
+  if(key !== 'morning' && key !== 'after') return 0;
+  const pa = pieceAwardOf(d);
+  if(pa[key]) return 0;                                  // 오늘 이 루틴으로 이미 받았다
+  if(!pieceDayAllows(key)) return 0;
+  if(!pieceOnTime(key, now, opts && opts.reclaim, opts && opts.pastOpen)) return 0;
+  const p = syncPieceWeek();
+  pa[key] = true;
+  p.count += 1;
+  return 1;
+}
+function revokePiece(key, d){
+  if(key !== 'morning' && key !== 'after') return 0;
+  const pa = pieceAwardOf(d);
+  if(!pa[key]) return 0;
+  pa[key] = false;
+  const p = syncPieceWeek();
+  if(p.count > 0) p.count -= 1;
+  return 1;
+}
+
+/* ---------- 상단 조각 카드 · 주말 정산 데이 띠 ---------- */
+function pieceHeadline(cnt, p){
+  if(p.settled) return '정산 완료 ✓';
+  const k = pieceKindOf(cnt);
+  return k === 'none' ? '조각 모으는 중' : (BALL_NAME[k] + ' 예정');
+}
+function renderPieceHead(){
+  const p = syncPieceWeek();
+  const cnt = p.count, kind = pieceKindOf(cnt);
+  const wa = document.getElementById('wildArt');
+  if(wa){
+    const uri = ballUri(kind === 'none' ? 'piece' : kind);
+    if(wa.getAttribute('src') !== uri) wa.setAttribute('src', uri);
+    wa.alt = kind === 'none' ? '퍼즐 조각' : BALL_NAME[kind];
+    if(wa.hasAttribute('data-pid')) wa.removeAttribute('data-pid');
+    wa.dataset.pk = 'ball';
+  }
+  const wn = document.getElementById('wildName');
+  if(wn) wn.textContent = pieceHeadline(cnt, p);
+  const xf = document.getElementById('wildXpFill');
+  if(xf) xf.style.width = Math.min(100, cnt / PIECE_GOAL * 100) + '%';
+  const xnum = document.getElementById('wildXpText');
+  if(xnum) xnum.textContent = cnt + ' / ' + PIECE_GOAL + ' 조각';
+  const card = document.getElementById('hxpPiece');
+  if(card) card.title = '이번 주 퍼즐 조각 ' + cnt + ' / ' + PIECE_GOAL + (kind === 'none' ? '' : ' · ' + BALL_NAME[kind] + ' 예정') + ' — 토·일 10:30~20:00 주말 정산 데이에 열려요';
+}
+function renderSettleBar(){
+  const bar = document.getElementById('settleBar');
+  if(!bar) return;
+  const info = settleInfo();
+  const p = syncPieceWeek();
+  bar.classList.toggle('open', info.open);
+  bar.classList.toggle('locked', !info.open);
+  bar.classList.toggle('preview', !!info.preview);
+  const sub = document.getElementById('settleBarSub');
+  const act = document.getElementById('settleBarAct');
+  const mb = document.getElementById('settleBarMb');
+  let subTx, actTx;
+  if(info.open){
+    subTx = (info.preview && !(info.day && info.inHours))
+      ? '미리보기로 열림 · 평소엔 토·일 10:30 ~ 20:00'
+      : '오늘 20:00까지 열려 있어요 · 토·일 10:30 ~ 20:00';
+    actTx = p.settled ? '정산 화면 보기 ›' : '정산하러 가기 ›';
+  }else{
+    const nxt = nextSettleOpen();
+    subTx = settleNextLabel(nxt) + '까지 · ' + settleLeftText(nxt - getNow());
+    actTx = '🔒 잠김';
+  }
+  if(sub && sub.textContent !== subTx) sub.textContent = subTx;
+  if(act && act.textContent !== actTx) act.textContent = actTx;
+  if(mb){
+    const mTx = '🔮 마스터볼 조각 <b>' + p.master + ' / ' + MASTER_MAX + '</b>';
+    if(mb.innerHTML !== mTx) mb.innerHTML = mTx;
+  }
+  bar.setAttribute('aria-label', info.open ? '주말 정산 데이 열기' : '주말 정산 데이 — ' + subTx);
+}
+let pieceUiSig = '';
+function renderPieceUI(force){
+  const p = syncPieceWeek();
+  const info = settleInfo();
+  const nxt = info.open ? null : nextSettleOpen();
+  const sig = [info.open, info.preview, p.week, p.count, p.settled, p.master,
+    p.claim ? Object.keys(p.claim).sort().join(',') : '',
+    info.open ? '' : (settleNextLabel(nxt) + settleLeftText(nxt - getNow()))].join('|');
+  if(!force && sig === pieceUiSig) return;
+  pieceUiSig = sig;
+  renderPieceHead();
+  renderSettleBar();
+}
+
+/* ---------- 주말 정산 데이 — 보상 · 직접 선택 · 마스터볼 · 강화 XP 교환 ---------- */
+const PIECE_REWARDS = {
+  monster: [
+    /* 2026-12-18 확정 — 4~6조각(몬스터볼)은 일반 포켓몬 1마리 '직접 선택' */
+    { key:'pickNormal', kind:'pick', tier:0, title:'일반 포켓몬 1마리 직접 선택', sub:'원하는 일반 포켓몬을 직접 골라요', act:'직접 선택하기', ball:'monster' }
+  ],
+  super: [
+    { key:'randRare', kind:'random', tier:1, title:'희귀 포켓몬 1마리 랜덤 포획', sub:'수퍼볼에서 희귀 포켓몬이 나와요!', act:'랜덤 포획', ball:'super' },
+    { key:'pickNormal', kind:'pick', tier:0, title:'일반 포켓몬 1마리 직접 선택', sub:'원하는 일반 포켓몬을 직접 골라요', act:'직접 선택하기', ball:'monster' }
+  ],
+  hyper: [
+    { key:'pickRare', kind:'pick', tier:1, title:'희귀 포켓몬 1마리 직접 선택', sub:'원하는 희귀 포켓몬을 직접 골라요', act:'직접 선택하기', ball:'super' },
+    { key:'randNormal', kind:'random', tier:0, title:'일반 포켓몬 1마리 랜덤 포획', sub:'뽑기를 누르면 바로 포획!', act:'랜덤 포획', ball:'monster' },
+    { key:'master', kind:'master', title:'마스터볼 조각 +1', sub:'정산을 마치면 자동으로 더해져요' }
+  ],
+  none: []
+};
+function openSettlement(){
+  const info = settleInfo();
+  if(!info.open){ settleLockedToast(); return false; }
+  renderSettlement();
+  const ov = document.getElementById('settleOverlay');
+  if(!ov) return false;
+  ov.classList.add('show'); ov.setAttribute('aria-hidden', 'false');
+  return true;
+}
+function closeSettlement(){
+  const ov = document.getElementById('settleOverlay');
+  if(!ov || !ov.classList.contains('show')) return;
+  ov.classList.remove('show'); ov.setAttribute('aria-hidden', 'true');
+  closePick();
+  pumpAfterClose();
+}
+function settleLockedToast(){
+  const nxt = nextSettleOpen();
+  blip();
+  toast('🎁 주말 정산 데이는 토·일 10:30 ~ 20:00에 열려요 (' + settleNextLabel(nxt) + '까지 ' + settleLeftText(nxt - getNow()) + ')');
+}
+function settleBarTap(){
+  if(settleInfo().open){ openSettlement(); return; }
+  settleLockedToast();
+}
+function hxpPieceTap(){
+  if(settleInfo().open){ openSettlement(); return; }
+  settleLockedToast();
+}
+function renderSettlement(){
+  const info = settleInfo();
+  const p = syncPieceWeek();
+  const settled = !!p.settled;
+  const cnt = Math.max(0, Math.floor(p.count || 0));
+  const shownCnt = (settled && typeof p.settledCount === 'number') ? p.settledCount : cnt;
+  const kind = settled
+    ? ((p.settledTier && PIECE_REWARDS[p.settledTier] !== undefined) ? p.settledTier : pieceKindOf(shownCnt))
+    : pieceKindOf(cnt);
+  const $ = id => document.getElementById(id);
+  const range = $('stlRange');
+  if(range) range.textContent = '토·일 10:30 ~ 20:00 · 일주일에 한 번' + (info.preview && !(info.day && info.inHours) ? ' · 미리보기' : '');
+
+  /* 왼쪽 위 — 이번 주 완성 볼 */
+  const hero = $('stlHero');
+  if(hero){
+    const isNone = kind === 'none';
+    const big = isNone
+      ? '<span class="stl-pzbig">' + pieceSvg(shownCnt > 0) + '</span>'
+      : '<span class="stl-bigball">' + ballSvg(kind) + '</span>';
+    const filled = Math.min(shownCnt, PIECE_GOAL);
+    let pieces = '';
+    for(let i = 0; i < PIECE_GOAL; i++) pieces += pieceSvg(i < filled);
+    const h2 = settled
+      ? (isNone ? '이번 주 <em>이월 완료!</em>' : BALL_NAME[kind] + ' <em>정산 완료!</em>')
+      : (isNone ? '아직 조각이 모자라요' : BALL_NAME[kind] + ' <em>완성!</em>');
+    const note = settled
+      ? (isNone ? '모은 ' + shownCnt + '조각은 다음 주로 그대로 이어져요.' : '이번 주 정산을 마쳤어요! 다음 주에 또 모아 보자!')
+      : (isNone
+          ? (levelsNoneNote(shownCnt))
+          : '이번 주 모은 ' + shownCnt + '조각으로 ' + BALL_NAME[kind] + '이 완성됐어요!');
+    hero.innerHTML = '<span class="stl-spark sp1">✦</span><span class="stl-spark sp2">✦</span><span class="stl-spark sp3">✦</span>'
+      + big
+      + '<div class="stl-hinfo">'
+      + '<span class="stl-htag">🧩 이번 주 <b>' + shownCnt + ' / ' + PIECE_GOAL + ' 조각</b></span>'
+      + '<h2>' + h2 + '</h2>'
+      + '<div class="stl-pieces">' + pieces + '</div>'
+      + '<div class="stl-hnote">' + note + '</div>'
+      + '</div>';
+  }
+
+  /* 왼쪽 — 받을 보상 */
+  const box = $('stlRewards');
+  if(box){
+    const goods = PIECE_REWARDS[kind] || [];
+    let html = '<div class="stl-rh"><b>받을 보상</b><span>'
+      + (kind === 'none' ? '보상 없음' : BALL_NAME[kind] + ' 정산 · ' + goods.length + '가지') + '</span></div>';
+    if(!goods.length){
+      html += '<div class="stl-noreward">' + (shownCnt === 0 ? '이번 주에는 모은 조각이 없어요.' : '모은 ' + shownCnt + '조각은 다음 주로 그대로 이월돼요.')
+        + '<br>조각을 4개 이상 모으면 볼이 완성돼요!</div>';
+    }else{
+      goods.forEach(r=>{
+        if(r.kind === 'master'){
+          const done = settled && !!p.claim.master;
+          html += '<div class="stl-rw mb' + (done ? ' got' : '') + '">'
+            + '<div class="stl-ico">' + ballSvg('master') + '</div>'
+            + '<div class="stl-tx"><b>' + r.title + '</b><i>' + (done ? '받았어요!' : r.sub) + '</i></div>'
+            + '<span class="stl-gain">' + (done ? '✓ +1' : '+1 조각') + '</span></div>';
+        }else{
+          const claimed = settled ? true : !!p.claim[r.key];
+          const icon = r.kind === 'pick' ? '✨' : ballSvg(r.ball || 'monster');
+          const btn = claimed
+            ? '<span class="stl-done">✓ 받았어요</span>'
+            : '<button class="stl-act ' + (r.kind === 'pick' ? 'purple' : 'blue') + '" type="button" data-rk="' + r.key + '">' + r.act + '</button>';
+          html += '<div class="stl-rw ' + (r.kind === 'pick' ? 'rare' : 'norm') + (claimed ? ' got' : '') + '">'
+            + '<div class="stl-ico">' + icon + '</div>'
+            + '<div class="stl-tx"><b>' + r.title + '</b><i>' + r.sub + '</i></div>'
+            + btn + '</div>';
+        }
+      });
+    }
+    box.innerHTML = html;
+    box.querySelectorAll('button[data-rk]').forEach(b=>{
+      b.addEventListener('click', ()=> settleRewardTap(b.dataset.rk));
+    });
+  }
+
+  /* 왼쪽 아래 — 정산 완료 */
+  const fin = $('settleFinishBtn'), noteEl = $('settleFinNote');
+  const needKeys = (PIECE_REWARDS[kind] || []).filter(r => r.kind !== 'master').map(r => r.key);
+  const pending = settled ? [] : needKeys.filter(k => !p.claim[k]);
+  if(fin){
+    if(settled){ fin.disabled = true; fin.textContent = '정산 완료 ✓'; }
+    else if(kind === 'none'){ fin.disabled = false; fin.textContent = cnt > 0 ? '다음 주로 이월하기' : '정산 완료'; }
+    else { fin.disabled = pending.length > 0; fin.textContent = '정산 완료'; }
+  }
+  if(noteEl){
+    if(settled) noteEl.innerHTML = '이번 주 정산을 마쳤어요.<br>다음 주 월요일부터 조각을 새로 모아요.';
+    else if(pending.length) noteEl.innerHTML = '남은 보상 ' + pending.length + '개를 먼저 받아 주세요.<br>정산을 마치면 이번 주 조각은 0이 돼요.';
+    else if(kind === 'none') noteEl.innerHTML = '1~3조각은 보상이 없어요.<br>모은 조각은 다음 주로 그대로 이월돼요.';
+    else noteEl.innerHTML = '정산을 마치면 이번 주 조각은 <b>0</b>이 돼요.<br>1~3조각 이월분 · 마스터볼 조각 · 강화 XP는 그대로 남아요.';
+  }
+
+  /* 오른쪽 위 — 마스터볼 · 전설의 포켓몬 */
+  const mb = $('stlMaster');
+  if(mb){
+    const m = Math.min(MASTER_MAX, p.master || 0);
+    let slots = '';
+    for(let i = 0; i < MASTER_MAX; i++){
+      const on = i < m;
+      const plus = (i === MASTER_MAX - 1 && kind === 'hyper' && !settled && !p.claim.master) ? '<span class="p1">+1</span>' : '';
+      slots += '<span class="stl-slot' + (on ? '' : ' off') + '">' + ballSvg('master') + plus + '</span>';
+    }
+    const legendPool = DEX.filter(x => tierOf(x) === 2 && !state.caught[x.id]);
+    const canOpen = (p.master || 0) >= MASTER_MAX && legendPool.length > 0;
+    const plusChip = (kind === 'hyper')
+      ? (!settled && !p.claim.master ? '<span class="plus">이번 정산 +1</span>' : (settled && p.claim.master ? '<span class="plus">이번 정산 +1 받음</span>' : ''))
+      : '';
+    mb.innerHTML = '<div class="stl-mch"><b>🔮 전설의 포켓몬 · 마스터볼</b>' + plusChip + '</div>'
+      + '<div class="stl-mcs"><span class="t">마스터볼 조각</span><b>' + p.master + ' / ' + MASTER_MAX + '</b>' + slots + '</div>'
+      + '<div class="stl-mcn">주간 랜덤 뽑기에서는 전설의 포켓몬이 나오지 않아요.</div>'
+      + '<button class="stl-mbtn" id="masterOpenBtn" type="button"' + (canOpen ? '' : ' disabled') + '>✦ 마스터볼 열기: 전설의 포켓몬 확정 포획 ✦</button>'
+      + '<div class="stl-mbh">' + (legendPool.length
+          ? (canOpen ? '지금 마스터볼을 열 수 있어요!' : '마스터볼 조각 ' + MASTER_MAX + '개를 모으면 열 수 있어요!')
+          : '전설의 포켓몬을 모두 잡았어요!') + '</div>';
+    const mbBtn = $('masterOpenBtn');
+    if(mbBtn) mbBtn.addEventListener('click', openMasterBall);
+  }
+
+  /* 오른쪽 아래 — ⚡ 강화 XP 교환 · 포켓몬 강화 (주말 정산 데이에만 열림) */
+  const bst = $('stlBoost');
+  if(bst){
+    const raw = Math.max(0, Math.floor(state.study.selfCount || 0));
+    const tk = Math.max(0, state.study.tickets || 0);
+    const canEx = raw >= BOOST_MAX;
+    let g = '';
+    for(let i = 0; i < BOOST_MAX; i++) g += '<span class="stl-xb' + (i < Math.min(raw, BOOST_MAX) ? ' f' : '') + '"></span>';
+    const rest = raw - BOOST_MAX;
+    const restTx = rest > 0 ? rest + '개는 그대로 남아요' : (raw >= BOOST_MAX ? '1장으로 바꿀 수 있어요!' : '아직 ' + (BOOST_MAX - raw) + '개 모자라요');
+    bst.innerHTML = '<div class="stl-xch"><b>⚡ 강화 XP 교환</b><span class="open">✅ 지금 열려 있어요 · 주말</span></div>'
+      + '<div class="stl-xcrow"><span class="big">강화 XP ' + raw + '개</span><span class="lb">' + BOOST_MAX + '개 = 강화권 1장</span>'
+      + '<span class="rt">' + restTx + '</span></div>'
+      + '<div class="stl-xboxes">' + g + '</div>'
+      + '<div class="stl-xbtns">'
+      + '<button class="stl-xbtn gold" id="boostExBtn" type="button"' + (canEx ? '' : ' disabled') + '>🎟 강화권 1장 교환</button>'
+      + '<button class="stl-xbtn ghost" id="boostUpBtn" type="button"' + (tk > 0 ? '' : ' disabled') + '>⚡ 포켓몬 강화 (🎟 ' + tk + '장)</button>'
+      + '</div>'
+      + '<div class="stl-xafter">' + (canEx ? '교환하면 <b>🎟 강화권 1장</b> · 강화 XP <b>' + rest + '개</b>가 남아요' : '8개를 모으면 강화권 1장으로 바꿀 수 있어요.') + '</div>'
+      + '<div class="stl-xnote">주말 정산 데이에만 교환과 포켓몬 강화가 열려요.<br>평일에는 모인 강화 XP 숫자만 올라가요.</div>';
+    const ex = $('boostExBtn'); if(ex) ex.addEventListener('click', settleExchangeBoost);
+    const up = $('boostUpBtn'); if(up) up.addEventListener('click', settleGoUpgrade);
+  }
+}
+function levelsNoneNote(n){
+  if(n === 0) return '이번 주에 모은 조각이 없어요.';
+  return '모은 ' + n + '조각은 다음 주로 그대로 이월돼요.';
+}
+function randomUncaughtId(tier){
+  const pool = DEX.filter(p => !state.caught[p.id] && tierOf(p) === tier);
+  if(!pool.length) return null;
+  return pool[Math.floor(Math.random() * pool.length)].id;
+}
+/* 전설·환상(#2티어)을 뺀 랜덤 포획 — 마스터볼 열기만 전설을 준다 */
+function grantCaughtPokemon(id, source){
+  const pk = DEX_BY_ID[id];
+  if(!pk) return null;
+  const rec = JSON.parse(JSON.stringify(state.caught[id] || { count:0, first:null }));
+  rec.count += 1;
+  if(!rec.first) rec.first = todayKey();
+  const gotIv = rollIvForPoke(pk);
+  const prevIv = Number.isInteger(rec.iv) ? rec.iv : null;
+  rec.iv = prevIv == null ? gotIv : Math.max(prevIv, gotIv);
+  const improved = prevIv != null && rec.iv > prevIv;
+  state.caught[id] = rec;
+  if(!state.caughtAt[id]) state.caughtAt[id] = caughtDot();
+  const dex30New = noteDex30Day();
+  save();
+  showCatchModal(pk, rec.iv, improved, source);
+  if(dex30New) queuePopup(battleGoalPop);
+  renderWild(); renderDex();
+  return pk;
+}
+function settleRewardTap(key){
+  const info = settleInfo();
+  const p = syncPieceWeek();
+  if(!info.open || p.settled) return;
+  const kind = pieceKindOf(p.count);
+  const def = (PIECE_REWARDS[kind] || []).find(r => r.key === key);
+  if(!def) return;
+  if(def.kind === 'pick') openPickModal(def.tier, key);
+  else if(def.kind === 'random') claimRandomReward(key, def.tier);
+}
+function claimRandomReward(key, tier){
+  const p = syncPieceWeek();
+  if(!settleOpen() || p.settled || p.claim[key]) return false;
+  let id = randomUncaughtId(tier);
+  if(id == null && tier === 1) id = randomUncaughtId(0);      // 희귀를 다 잡았으면 일반으로
+  if(id == null) id = randomUncaughtId(1);
+  if(id == null){ toast('도감에 있는 포켓몬을 모두 잡았어요!'); return false; }
+  p.claim[key] = true;
+  save();
+  grantCaughtPokemon(id, tier === 1 ? 'super' : 'random');
+  renderSettlement(); renderDex(); renderStudy(); renderPieceUI(true);
+  return true;
+}
+/* 🎯 직접 선택 팝업 */
+let pickState = null;         // { tier, claimKey, selId, pool }
+function openPickModal(tier, claimKey){
+  const p = syncPieceWeek();
+  if(!settleOpen() || p.settled || p.claim[claimKey]) return false;
+  let pool = DEX.filter(x => !state.caught[x.id] && tierOf(x) === tier);
+  let fellBack = '';
+  if(!pool.length && tier === 1){ pool = DEX.filter(x => !state.caught[x.id] && tierOf(x) === 0); fellBack = '희귀 포켓몬을 다 잡았어요! 일반 포켓몬 중에서 골라요.'; }
+  if(!pool.length) pool = DEX.filter(x => !state.caught[x.id] && tierOf(x) < 2);
+  if(!pool.length) pool = DEX.filter(x => !state.caught[x.id]);
+  pickState = { tier, claimKey, selId: null, pool };
+  const $ = id => document.getElementById(id);
+  if($('pickTag')) $('pickTag').textContent = tier === 1 ? '희귀 포켓몬' : '일반 포켓몬';
+  if($('pickTitle')) $('pickTitle').textContent = (tier === 1 ? '희귀' : '일반') + ' 포켓몬 1마리 직접 선택';
+  if($('pickSub')) $('pickSub').textContent = fellBack || '한 마리만 고를 수 있어요! 원하는 포켓몬을 눌러 주세요.';
+  renderPickGrid();
+  const ov = $('pickOverlay');
+  if(ov){ ov.classList.add('show'); ov.setAttribute('aria-hidden', 'false'); }
+  return true;
+}
+function closePick(){
+  pickState = null;
+  const ov = document.getElementById('pickOverlay');
+  if(ov && ov.classList.contains('show')){ ov.classList.remove('show'); ov.setAttribute('aria-hidden', 'true'); }
+}
+function renderPickGrid(){
+  const grid = document.getElementById('pickGrid');
+  const sel = document.getElementById('pickSel');
+  const ok = document.getElementById('pickOk');
+  if(!grid || !pickState) return;
+  grid.innerHTML = '';
+  if(!pickState.pool.length){
+    grid.innerHTML = '<div class="pick-empty">아직 잡지 않은 포켓몬이 없어요!</div>';
+  }else{
+    pickState.pool.forEach(pk=>{
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pick-item' + (pickState.selId === pk.id ? ' sel' : '');
+      b.dataset.id = String(pk.id);
+      const ty = pkTypes(pk).map(t => '<span class="t" style="background:' + typeInfo(t).c2 + '">' + t + '</span>').join('');
+      b.innerHTML = '<span class="pick-rar">' + tierName(tierOf(pk)) + '</span>'
+        + (pickState.selId === pk.id ? '<span class="pick-mark">✓ 선택</span>' : '')
+        + '<img src="' + sprite(pk.id) + '" alt="' + pk.name + '" data-pid="' + pk.id + '" data-pk="sprite">'
+        + '<span class="pick-nm">' + pk.name + '</span>'
+        + '<span class="pick-ty">' + ty + '</span>';
+      b.addEventListener('click', ()=>{ if(pickState){ pickState.selId = pk.id; renderPickGrid(); } });
+      grid.appendChild(b);
+    });
+  }
+  const pk = (pickState.selId != null) ? DEX_BY_ID[pickState.selId] : null;
+  if(sel){
+    sel.innerHTML = pk
+      ? '<span>선택한 포켓몬</span><img src="' + sprite(pk.id) + '" alt="' + pk.name + '" data-pid="' + pk.id + '" data-pk="sprite"><b>' + pk.name + '</b>'
+      : '<span>원하는 포켓몬을 눌러 주세요</span>';
+  }
+  if(ok){
+    ok.disabled = !pk;
+    ok.textContent = pk ? btJosa(pk.name, '으로', '로') + ' 결정' : '이 포켓몬으로 결정';
+  }
+}
+function confirmPick(){
+  if(!pickState || pickState.selId == null) return;
+  const claimKey = pickState.claimKey, id = pickState.selId;
+  const p = syncPieceWeek();
+  if(!settleOpen() || p.settled || p.claim[claimKey]){ closePick(); return; }
+  if(!DEX_BY_ID[id]){ closePick(); return; }
+  p.claim[claimKey] = true;
+  save();
+  closePick();
+  const pk = grantCaughtPokemon(id, 'pick');
+  renderSettlement(); renderDex(); renderStudy(); renderPieceUI(true);
+  if(pk) toast('🎯 직접 고른 ' + btJosa(pk.name, '을', '를') + ' 잡았어요!');
+}
+function settleFinish(){
+  const info = settleInfo();
+  if(!info.open) return;
+  const p = syncPieceWeek();
+  if(p.settled) return;
+  const cnt = Math.max(0, Math.floor(p.count || 0));
+  const kind = pieceKindOf(cnt);
+  if(kind !== 'none'){
+    const need = (PIECE_REWARDS[kind] || []).filter(r => r.kind !== 'master');
+    if(need.some(r => !p.claim[r.key])){ sad(); toast('남은 보상을 먼저 받아 주세요!'); return; }
+    /* 🔮 마스터볼 조각 +1 은 하이퍼볼(9조각 이상) 정산에만 붙는다 */
+    if(kind === 'hyper' && !p.claim.master){ p.claim.master = true; p.master = (p.master || 0) + 1; }
+    p.count = 0;                       // 이번 주 조각 초기화 (마스터볼 조각 · 강화 XP 는 그대로)
+  }
+  /* 1~3조각: 보상 없음 — 모은 조각(count)은 그대로 두어 다음 주로 이월한다 */
+  p.settled = true;
+  p.settledTier = kind;
+  p.settledCount = cnt;
+  save();
+  renderPieceUI(true); renderDex(); renderHeaderXp(); renderStudy(); renderBoostSettings();
+  renderSettlement();
+  chime(); confetti();
+  toast(kind === 'none'
+    ? (cnt > 0 ? '🧩 ' + cnt + '조각은 다음 주로 그대로 이어져요!' : '이번 주 정산을 마쳤어요!')
+    : '🎉 ' + BALL_NAME[kind] + ' 정산 완료! 다음 주에 또 모으자!');
+  setTimeout(closeSettlement, 1200);
+}
+function settleExchangeBoost(){
+  if(!settleOpen()) return;
+  const raw = Math.max(0, Math.floor(state.study.selfCount || 0));
+  if(raw < BOOST_MAX){ sad(); toast('⚡ 강화 XP가 ' + BOOST_MAX + '개 모여야 교환할 수 있어요'); return; }
+  state.study.selfCount = raw - BOOST_MAX;
+  state.study.tickets = (state.study.tickets || 0) + 1;
+  save();
+  renderHeaderXp(); renderStudy(); renderDex(); renderBoostSettings(); renderSettlement(); renderStudy();
+  chime(); powerSfx(); confetti();
+  toast('🎟 강화권 1장으로 바꿨어요! ⚡ 강화 XP ' + state.study.selfCount + '개 남음');
+}
+function settleGoUpgrade(){
+  if(!(state.study.tickets > 0)){ toast('🎟 강화권이 있어야 포켓몬을 강화할 수 있어요'); return; }
+  closeSettlement();
+  showTab('dex');
+  toast('⚡ 강화할 포켓몬을 눌러 주세요!');
+}
+function openMasterBall(){
+  if(!settleOpen()) return;
+  const p = syncPieceWeek();
+  if((p.master || 0) < MASTER_MAX){ sad(); toast('마스터볼 조각 ' + MASTER_MAX + '개가 모여야 열 수 있어요'); return; }
+  const pool = DEX.filter(x => tierOf(x) === 2 && !state.caught[x.id]);
+  if(!pool.length){ toast('전설의 포켓몬을 모두 잡았어요!'); return; }
+  const pk = pool[Math.floor(Math.random() * pool.length)];
+  p.master -= MASTER_MAX;
+  save();
+  grantCaughtPokemon(pk.id, 'master');
+  renderSettlement(); renderDex(); renderStudy(); renderPieceUI(true);
+  toast('🔮 마스터볼에서 전설의 포켓몬 ' + btJosa(pk.name, '을', '를') + ' 만났어요!');
+}
+function renderSettlePreviewSettings(){
+  const sw = document.getElementById('settlePreviewSw');
+  const st = document.getElementById('settlePreviewState');
+  if(!sw && !st) return;
+  let on = false;
+  try{ on = !!(state && state.settlePreview); }catch(e){}
+  if(sw){ sw.classList.toggle('on', on); sw.setAttribute('aria-checked', on ? 'true' : 'false'); }
+  if(st){
+    try{
+      const p = syncPieceWeek();
+      st.textContent = (on ? '미리보기 켜짐' : '미리보기 꺼짐') + ' · 이번 주 ' + p.count + ' / ' + PIECE_GOAL + ' 조각 · 마스터볼 ' + p.master + ' / ' + MASTER_MAX;
+    }catch(e){}
+  }
+}
+/* ===== v3.9.0 블록 끝 ===== */
 const MISSION_MAX = 2;                                        // 미션 하루 최대 횟수의 기본값 (설정에서 항목마다 1~9로 바꾼다)
 const MISSION_MAX_CEIL = 9;                                    // 설정 숫자칸에 넣을 수 있는 최대
 const MISSION_MAX_ITEMS = 6;                                   // 설정에서 늘릴 수 있는 최대 개수
@@ -6990,8 +7967,8 @@ function load(){
     const s = JSON.parse(localStorage.getItem(LS_KEY));
     if(s && s.days && typeof s.xp === 'number' && s.wildIndex != null){
       const m = migrate(s);
-      if(m.__resetTickets || m.__planReset || m.__ivRoll || m.__newsClean){   // 정리된 규칙·새 공부 목록·새 개체값을 바로 저장
-        delete m.__resetTickets; delete m.__planReset; delete m.__ivRoll; delete m.__newsClean;
+      if(m.__resetTickets || m.__planReset || m.__ivRoll || m.__newsClean || m.__pieceSync){   // 정리된 규칙·새 공부 목록·새 개체값·주말 정산 주를 바로 저장
+        delete m.__resetTickets; delete m.__planReset; delete m.__ivRoll; delete m.__newsClean; delete m.__pieceSync;
         try{ localStorage.setItem(LS_KEY, JSON.stringify(m)); }catch(e){}
       }
       return m;
@@ -7101,11 +8078,8 @@ function migrate(s){
   }
   /* 강화권 규칙 v3 — 기준을 5개 → 8개로 올렸다. 예전 저장값이 8 이상이면
      강화권으로 이월하고 나머지만 남긴다 (5~7 은 그대로 8개 게이지의 진행으로 읽는다). */
-  s.study.selfCount = Math.max(0, Math.floor(Number(s.study.selfCount) || 0));
-  if(s.study.selfCount >= BOOST_MAX){
-    s.study.tickets = (s.study.tickets || 0) + Math.floor(s.study.selfCount / BOOST_MAX);
-    s.study.selfCount = s.study.selfCount % BOOST_MAX;
-  }
+  /* v3.9.0 — ⚡ 강화 XP → 🎟 강화권 교환은 주말 정산 데이에만. 8개가 넘어도 저절로 강화권으로 바꾸지 않는다. */
+  s.study.selfCount = Math.max(0, Math.min(999, Math.floor(Number(s.study.selfCount) || 0)));
   if(!Array.isArray(s.study.selfDates)) s.study.selfDates = [];
   /* v91 — 🍚 아침 '식사에 집중했어요' 를 누른 날 (하루 한 번 · ⚡ 강화 XP +1) */
   if(!Array.isArray(s.study.mealDates)) s.study.mealDates = [];
@@ -7207,6 +8181,28 @@ function migrate(s){
   if(!s.routineCatch || typeof s.routineCatch !== 'object') s.routineCatch = null;
   /* v69 — 부모가 켠 '오늘 아침 루틴 조기 시작' 날짜. 오늘(todayKey)과 다르면 무시되어 저절로 만료된다 */
   if(typeof s.earlyMorningDay !== 'string') s.earlyMorningDay = null;
+  /* v3.9.0 — 🧩 평일 조각 수집 → 주말 정산 데이 상태.
+     state.piece = { week, count, settled, settledTier, settledCount, master, claim }
+     · 주(week)가 바뀌면 안 쓴 조각(count)은 그대로 이어 가고(이월·미정산) 정산 표시·받은 보상만 새로 시작한다. */
+  (function(){
+    const p = (s.piece && typeof s.piece === 'object' && !Array.isArray(s.piece)) ? s.piece : {};
+    const wk = weekEndKeyOf(new Date());
+    s.piece = {
+      week: (typeof p.week === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.week)) ? p.week : wk,
+      count: Math.max(0, Math.min(99, Math.floor(Number(p.count) || 0))),
+      settled: p.settled === true,
+      master: Math.max(0, Math.floor(Number(p.master) || 0)),
+      claim: (p.claim && typeof p.claim === 'object' && !Array.isArray(p.claim)) ? p.claim : {}
+    };
+    if(typeof p.settledTier === 'string') s.piece.settledTier = p.settledTier;
+    if(typeof p.settledCount === 'number') s.piece.settledCount = p.settledCount;
+    if(s.piece.week !== wk){
+      s.piece.week = wk; s.piece.settled = false; s.piece.claim = {};
+      delete s.piece.settledTier; delete s.piece.settledCount;
+      s.__pieceSync = true;
+    }
+    if(typeof s.settlePreview !== 'boolean') s.settlePreview = false;
+  })();
   return s;
 }
 function save(){
@@ -7239,6 +8235,8 @@ function freshDay(){
     /* v3.9.0 — 항목을 누른 시각 — { '모드:루틴': ['07:48','',…] } · 보너스는 마지막 완료 시각 { meal, mind, self } */
     slotTimes:{},
     bonusTimes:{ meal:'', mind:'', self:'' },
+    /* v3.9.0 — 오늘 아침·오후 루틴으로 받은 몬스터볼 퍼즐 조각 (체크를 풀면 되돌린다) */
+    pieceAward:{ morning:false, after:false },
   };
 }
 /* 예전 모양({tasks:[5]} 또는 루틴별 칸) → 모드별 slots */
@@ -7286,6 +8284,10 @@ function migrateDay(d){
       const v = d.bonusTimes[k];
       if(typeof v === 'string' && /^\d{1,2}:\d{2}$/.test(v)) out.bonusTimes[k] = v;
     });
+  }
+  /* v3.9.0 — 오늘 받은 퍼즐 조각 표시 */
+  if(d.pieceAward && typeof d.pieceAward === 'object'){
+    out.pieceAward = { morning:!!d.pieceAward.morning, after:!!d.pieceAward.after };
   }
   return out;
 }
@@ -9689,7 +10691,7 @@ function routineHoldOn(){ return adShown() || dnShown() || catchShown(); }
    popupShown() 은 지금 화면에 떠 있는지(id 별), popupShowing(exceptIds) 는 '다른' 팝업이 떠 있는지. */
 /* v97 — schedPop(📅 오늘·내일 일정)도 '팝업은 한 번에 하나' 큐에 들어야
    완료·포획 팝업과 겹치지 않는다. (v100 — nexBrief 는 팝업째 없앴다) */
-const POPUP_IDS = ['pinOverlay','btOverlay','partnerOverlay','pokeOverlay','nightAsk','wxBrief','askDone','doneCard','catchOverlay','pomoOv','schedPop','drivePop','prayerPop','battleStudyGate','battleClosedGate','battleGoalGate'];
+const POPUP_IDS = ['pinOverlay','btOverlay','partnerOverlay','pokeOverlay','nightAsk','wxBrief','askDone','doneCard','catchOverlay','pomoOv','schedPop','drivePop','prayerPop','battleStudyGate','battleClosedGate','battleGoalGate','settleOverlay','pickOverlay'];
 function popupShown(id){
   const el = document.getElementById(id);
   return !!(el && el.classList.contains('show'));
@@ -9786,9 +10788,12 @@ function doneSubHTML(key, res){
   if(key === 'night') return nightRewardLine(res && res.at);
   if(res.late) return '시간이 늦어서 경험치는 다음에! 내일 다시 해 보자 😢';
   if(res.already) return '오늘 경험치는 이미 받았어요! 완료 확인만 챙겼어 🎉';
+  if(res.piece){
+    return `🧩 몬스터볼 조각 +1 챙겼어요! (${state.piece.count} / ${PIECE_GOAL} 조각)`
+      + (state.settlePreview || settleOpen() ? ' 🎁 주말 정산 데이에서 볼로 바꿔요!' : ' 토·일 주말 정산 데이에 볼로 바꿔요!');
+  }
   if(res.xp){
-    return `경험치 +${res.xp} 챙겼어요!`
-      + (state.xp >= 100 ? ' 포켓몬도 만나러 가자! 🎉' : ' 이제 자유 시간! 🎉');
+    return `경험치 +${res.xp} 챙겼어요! 이제 자유 시간! 🎉`;
   }
   return '완료 확인! 이제 자유 시간이야 🎉';
 }
@@ -9885,14 +10890,17 @@ function checkAllComplete(keyArg, opts){
   rollXpDay();                                 /* 날짜가 바뀌었으면 어제 경험치는 버린다 */
   state.xp += xp;
   routineCatchToday().slots[slot] = true;      /* 오늘 이 루틴의 경험치를 받았다 (체크를 풀면 되돌린다) */
-  save(); renderWild(); renderProgress(); renderTasks();
-  if(!card) toast(`🎉 ${R.stripLabel} 완료! 경험치 +${xp}!`);
+  /* v3.9.0 — 🧩 루틴을 시간 안에 마치면 몬스터볼 퍼즐 조각 +1 (주말 정산 때 볼로 완성) */
+  const gotPiece = awardPiece(key, d, now, { reclaim, pastOpen });
+  save(); renderWild(); renderProgress(); renderTasks(); renderPieceUI(false);
+  if(!card) toast(gotPiece
+    ? `🎉 ${R.stripLabel} 완료! 몬스터볼 조각 +1 (${state.piece.count} / ${PIECE_GOAL} 조각)`
+    : `🎉 ${R.stripLabel} 완료! 경험치 +${xp}!`);
   /* v82 — 루틴을 모두 끝낸 순간은 v80 이전의 완료 음원(차임 · 미션 MP3)이 맡는다.
      항목 체크 때 울린 피카츄가 남아 있으면 멈춰 두 소리가 겹치지 않게 한다. */
   stopPikachuSfx(); unlockAudio(); playMissionSfx(chime); confetti();
-  /* v84 — 100 XP 포획은 완료 카드가 닫힌 뒤에 (겹치지 않게 큐로) */
-  setTimeout(maybeCatch, 900);
-  return { xp };
+  /* v3.9.0 — 경험치 100 즉시 포획은 없어졌다. 포획은 주말 정산 데이의 보상으로만 일어난다. */
+  return { xp, piece: gotPiece };
 }
 
 (function bindDonePopups(){
@@ -9934,9 +10942,8 @@ function rareSlotsFor(next){
 function pickTarget(){
   const next = totalCatches() + 1;
   const pos = ((next - 1) % 10) + 1;                 // 블록 안에서 몇 번째(1~10)
-  const want = next % 10 === 0 ? 2
-             : rareSlotsFor(next).includes(pos) ? 1
-             : 0;
+  /* v3.9.0 — 전설·환상(#2티어)은 주간 랜덤 뽑기에서 뺀다 (마스터볼 조각 누적 보상으로만) */
+  const want = rareSlotsFor(next).includes(pos) ? 1 : 0;
   const scan = pred => {
     for(let k=1;k<=DEX.length;k++){
       const i = (state.wildIndex + k) % DEX.length;
@@ -9952,11 +10959,11 @@ function pickTarget(){
     return pool.length ? pool[Math.floor(Math.random() * pool.length)] : -1;
   };
   let i = -1;
-  if(want === 2)      i = anyOf(p => tierOf(p) === 2);   // 전설·환상 랜덤
-  else if(want === 1) i = anyOf(p => tierOf(p) === 1);   // 희귀 랜덤
+  if(want === 1)      i = anyOf(p => tierOf(p) === 1);   // 희귀 랜덤
   else                i = scan(p => tierOf(p) === 0);    // 일반은 도감 순서
-  if(i < 0 && want === 2) i = scan(p => tierOf(p) === 1); // 전설을 다 잡았다 → 희귀(도감 순서)
-  if(i < 0) i = scan(()=>true);                           // 그것도 없으면 아무나 도감 순서
+  if(i < 0) i = scan(p => tierOf(p) === 1);               // 일반을 다 잡았다 → 희귀(도감 순서)
+  if(i < 0) i = scan(p => tierOf(p) !== 2);               // 그것도 없으면 전설·환상 말고 도감 순서
+  if(i < 0) i = scan(()=>true);
   return i < 0 ? state.wildIndex : i;
 }
 function normalizeWild(){
@@ -9987,40 +10994,12 @@ function queueCatch(){
   queuePopup(()=>{ catchQueued = false; maybeCatch(); });
 }
 function maybeCatch(){
-  if(state.xp < 100) return;
-  /* v84 — 확인 팝업·완료 카드 등이 떠 있는 동안에는 잡지 않고 기다린다.
-     닫히면 pumpPopupQueue 가 이어서 잡는다 → 완료 카드를 닫는 순간 포획 팝업과 포획 음원이 함께 나온다. */
-  if(popupShowing()){ queueCatch(); return; }
-  while(state.xp >= 100){
-    state.xp -= 100;
-    const pk = DEX[state.wildIndex];
-    /* 반납할 때 되돌릴 '잡기 전' 기록 (같은 포켓몬을 또 잡은 경우도 그대로 살린다) */
-    const prevSnap = state.caught[pk.id] ? JSON.parse(JSON.stringify(state.caught[pk.id])) : null;
-    const prevAt = state.caughtAt[pk.id] || null;
-    const rec = JSON.parse(JSON.stringify(state.caught[pk.id] || { count:0, first:null }));
-    rec.count += 1;
-    if(!rec.first) rec.first = todayKey();
-    /* 포획할 때 개체값을 뽑는다 — 이미 잡아 둔 포켓몬이면 더 좋은 쪽을 남긴다
-       (2026-12-17 의 레시라무 #643 은 rollIvForPoke 가 최대 개체값 31 을 돌려준다) */
-    const gotIv = rollIvForPoke(pk);
-    const prevIv = Number.isInteger(rec.iv) ? rec.iv : null;
-    rec.iv = prevIv == null ? gotIv : Math.max(prevIv, gotIv);
-    const improved = prevIv != null && rec.iv > prevIv;
-    state.caught[pk.id] = rec;
-    if(!state.caughtAt[pk.id]) state.caughtAt[pk.id] = caughtDot();   // 처음 잡은 날
-    const dex30New = noteDex30Day();                                    // v100 — 30마리째면 오늘을 기록(새로 적었으면 true)
-    /* 오늘 루틴 경험치(아침 50 + 오후 50)로 잡은 포켓몬은 기록해 둔다 — 체크를 풀면 이 포켓몬을 반납한다 */
-    const rc = routineCatchToday();
-    if(rc.slots.morning || rc.slots.after) rc.ids.push({ id: pk.id, snap: prevSnap, at: prevAt });
-    state.wildIndex = pickTarget();   // 다음 목표 (희귀·전설 마일스톤 포함)
-    save();
-    showCatchModal(pk, rec.iv, improved);
-    if(dex30New) queuePopup(battleGoalPop);        // 2026-12-13 — 30마리째 달성 순간 개관 예고(포획 팝업 다음에)
-    renderWild();
-    renderDex();
-    break; // one celebration at a time
-  }
+  /* v3.9.0 — 매일 즉시 포획(루틴 경험치 100)은 없어졌다.
+     포켓몬은 주말 정산 데이(토·일 10:30~20:00)에서 조각으로 완성한 볼의 보상으로만 잡는다.
+     (이 함수는 예전 호출 자리가 남아 있어도 아무 일도 하지 않는다 — 평일 포획 잠금) */
+  return;
 }
+
 /* ---------- 오늘 잡은 포켓몬 반납 ----------
    아침(50 XP) + 오후(50 XP)를 모두 끝내 포켓몬을 잡았는데, 그 루틴의 체크를 하나라도 풀면
    100 XP 밑으로 내려가므로 오늘 그 루틴으로 받은 포켓몬을 도감에서 되돌려 준다.
@@ -10060,7 +11039,9 @@ function revokeRoutineReward(key){
   /* v72 — 체크를 풀었으니 확정 표시도 풀어 둔다. 마지막 항목을 다시 채우면 확인 팝업과 보상 지급을
      처음처럼 다시 거친다(예전에는 claimed 가 남아 보상이 다시 나가지 않았다). */
   if(rd) rd.claimed = false;
-  if(!d.rewarded || !d.rewarded[slot]) return null;    // 오늘 이 루틴의 경험치를 받은 적이 없다
+  /* v3.9.0 — 이 루틴으로 받은 퍼즐 조각도 함께 되돌린다 */
+  const pieceBack = revokePiece(key, d);
+  if(!d.rewarded || !d.rewarded[slot]){ if(pieceBack) save(); return null; }    // 오늘 이 루틴의 경험치를 받은 적이 없다
   d.rewarded[slot] = false;                            // 다시 체크하면 경험치를 다시 받는다
   /* v72 — 오늘 받았던 경험치를 돌려준 기록. 다시 채웠을 때 마감 시간이 지났어도 이 경험치는 지급한다. */
   d.reclaim = d.reclaim || { morning:false, after:false };
@@ -10074,12 +11055,11 @@ function revokeRoutineReward(key){
   }
   if(state.xpDate === todayKey()) state.xp = Math.max(0, state.xp - (R.xp || 0));
   save();
-  renderWild(); renderDex(); renderProgress();
-  /* 테스트 경험치 등으로 아직 100 XP 가 남아 있으면 바로 다시 잡는다 */
-  if(returned && state.xp >= 100) setTimeout(maybeCatch, 400);
+  renderWild(); renderDex(); renderProgress(); renderPieceUI(false);
+  /* v3.9.0 — 경험치 100 즉시 포획은 없어졌다 (주말 정산 데이 보상으로만 포획). */
   return returned;
 }
-function showCatchModal(pk, iv, improved){
+function showCatchModal(pk, iv, improved, src){
   const t = tierOf(pk);
   const rec = state.caught[pk.id] || {};
   const st = statsOf(pk.id, rec.lv || 0, iv);
@@ -10095,10 +11075,12 @@ function showCatchModal(pk, iv, improved){
   document.getElementById('catchPow').innerHTML =
     `전투력 <b>${st.power}</b>${improved ? ' · 더 좋은 개체값으로 올라갔어요!' : ''}`;
   const base = t === 2
-    ? '전설·환상 포켓몬을 잡았어요! 정말 대단해요!'
+    ? (src === 'master' ? '마스터볼에서 전설의 포켓몬이 나왔어요! 정말 대단해요!' : '전설·환상 포켓몬을 잡았어요! 정말 대단해요!')
     : t === 1
       ? '희귀 포켓몬을 잡았어요!'
-      : '경험치 100을 채워서 포켓몬을 잡았어요!';
+      : (src === 'random' ? '뽑기에서 일반 포켓몬이 나왔어요!'
+        : src === 'pick' ? '직접 고른 포켓몬을 잡았어요!'
+        : '포켓몬을 잡았어요!');
   const bonus = g.cls === 'iv3'
     ? ' ✨ 개체값이 최상급으로 태어났어요!'
     : g.cls === 'iv2' ? ' ⭐ 개체값이 아주 좋아요!' : '';
@@ -10199,21 +11181,8 @@ function renderWild(){
     img.alt = partner.name;
   }
   renderPartner();
-  // current wild target + XP
-  const pk = DEX[state.wildIndex];
-  const wa = document.getElementById('wildArt');
-  if(wa){
-    pkImg(wa, pk.id, 'art');
-    wa.alt = pk.name;
-  }
-  const wn = document.getElementById('wildName');
-  if(wn) wn.textContent = pk.name;
-  const chip = document.getElementById('wildTier');
-  if(chip){ chip.textContent = tierName(tierOf(pk)); chip.className = 'tchip tt' + tierOf(pk); }
-  const xf = document.getElementById('wildXpFill');
-  if(xf) xf.style.width = Math.min(100, state.xp) + '%';
-  const xnum = document.getElementById('wildXpText');
-  if(xnum) xnum.textContent = `${state.xp}/100 XP`;
+  /* v3.9.0 — 헤더 '다음 목표(경험치 100)' 칸은 '🧩 이번 주 퍼즐 조각' 진행률이 됐다 (renderPieceHead) */
+  renderPieceHead();
 }
 
 /* ---------- ⚡ 파트너 터치 응원 (v43) ----------
@@ -11660,15 +12629,10 @@ function tierTotals(){
 /* v72 — 도감 마일리지 안내를 실제 규칙에 맞춘다.
    실제: 10마리 블록마다 1~9 중 미리 뽑아 둔 2자리 = 희귀, 블록의 10번째 = 전설·환상 (pickTarget 과 같은 값).
    화면: 다음에 잡을 한 마리를 포함해 며칠 마리 남았는지 — '희귀까지 3마리 · 전설까지 5마리' */
+/* v3.9.0 — 도감 머리 오른쪽: 🔮 마스터볼 조각 현황 (전설의 포켓몬은 마스터볼로만 만난다) */
 function dexMilestoneText(){
-  const caught = totalCatches();
-  const pos = (caught % 10) + 1;               // 이번에 잡을 포켓몬이 블록에서 몇 번째인지 (1~10)
-  const legAway = 11 - pos;                    // 블록의 10번째가 전설·환상
-  const slots = rareSlotsFor(caught + 1);      // 이번 블록의 희귀 자리(2개) — pickTarget 이 쓰는 그 자리
-  const nextRare = slots.filter(p => p >= pos && p < 10).sort((a, b) => a - b)[0];
-  const rareTx = nextRare ? `🎯 희귀까지 ${nextRare - pos + 1}마리`
-                          : '🎯 이번 블록 희귀는 다 지났어';
-  return `${rareTx} · 전설까지 ${legAway}마리`;
+  const p = syncPieceWeek();
+  return `🔮 마스터볼 조각 ${p.master} / ${MASTER_MAX}`;
 }
 function dexList(){
   const q = dexQuery.trim();
@@ -11691,9 +12655,11 @@ function renderDex(){
   document.getElementById('pillRare').textContent = `${tt.caught[1]}/${tt.total[1]}`;
   document.getElementById('pillLegend').textContent = `${tt.caught[2]}/${tt.total[2]}`;
 
+  const _p = syncPieceWeek(), _k = pieceKindOf(_p.count);
   document.getElementById('dexCnt').textContent =
-    `잡은 포켓몬 ${caughtCount()}/${DEX.length}마리 · 다음 목표: ${DEX[state.wildIndex].name} (경험치 ${state.xp}/100)`;
-  document.getElementById('dexMile').textContent = dexMilestoneText();   // v72 — 실제 규칙(10마리 블록) 그대로
+    `잡은 포켓몬 ${caughtCount()}/${DEX.length}마리 · 이번 주 ${_p.count} / ${PIECE_GOAL} 조각`
+    + (_p.settled ? ' (정산 완료)' : (_k === 'none' ? '' : ` (${BALL_NAME[_k]} 예정)`));
+  document.getElementById('dexMile').textContent = dexMilestoneText();   // v3.9.0 — 🔮 마스터볼 조각 n / 3
   updateDexReward();
 }
 /* 도감 카드는 한 번에 60장씩 그린다 — 200장 전부 그리면 태블릿에서 첫 화면이 버벅여요.
@@ -11807,8 +12773,10 @@ function updateDexReward(){
   badge.classList.toggle('show', t > 0);
   const banner = document.getElementById('upBanner');
   banner.classList.toggle('show', t > 0);
+  const _open = settleOpen();
   document.getElementById('upBannerTx').textContent = t > 0
-    ? `강화 가능! 강화권 ${t}장 — 원하는 잡은 포켓몬을 골라 능력치를 업그레이드하세요!`
+    ? (_open ? `강화 가능! 강화권 ${t}장 — 원하는 잡은 포켓몬을 골라 능력치를 업그레이드하세요!`
+             : `🎟 강화권 ${t}장 — 주말 정산 데이에 잡은 포켓몬을 강화할 수 있어요!`)
     : '';
 }
 
@@ -11932,10 +12900,16 @@ function renderPokeCard(){
 /* 카드 아래 두 버튼 줄 — 왼쪽 🎟 강화하기(보유 강화권 수) · 오른쪽 몬스터볼 '너로 정했다!'(현재 파트너면 ⭐ 현재 파트너) */
 function updatePokeBar(){
   const t = state.study.tickets || 0;
+  const open = settleOpen();                   // v3.9.0 — 포켓몬 강화는 주말 정산 데이에만 열린다
   const cnt = document.getElementById('pokeTicketN');
-  if(cnt) cnt.textContent = `${t}장`;
+  if(cnt) cnt.textContent = open ? `${t}장` : (t > 0 ? `🔒 ${t}장` : '🔒 주말');
   const btn = document.getElementById('pokeUp');
-  if(btn) btn.disabled = !state.caught[pokeId] || t <= 0;
+  if(btn){
+    btn.disabled = !state.caught[pokeId] || t <= 0 || !open;
+    btn.classList.toggle('locked', !open);
+    btn.title = !open ? '⚡ 포켓몬 강화는 주말 정산 데이에 열려요'
+      : (t > 0 ? '강화권을 써서 능력치를 올려요' : '강화권이 필요해요');
+  }
   const pb = document.getElementById('pokePartner');
   if(pb){
     const on = pokeId != null && !!state.caught[pokeId] && partnerIdNow() === pokeId;
@@ -11986,6 +12960,7 @@ function openPoke(id){
 function closePoke(){ document.getElementById('pokeOverlay').classList.remove('show'); }
 
 function upgradePoke(){
+  if(!settleOpen()){ sad(); toast('⚡ 포켓몬 강화는 주말 정산 데이(토·일 10:30~20:00)에 열려요'); return; }
   if(pokeId == null || !state.caught[pokeId] || state.study.tickets <= 0) return;
   const rec = state.caught[pokeId];
   state.study.tickets--;
@@ -12006,6 +12981,7 @@ function upgradePoke(){
   powerSfx();
   renderDex();
   renderStudy();
+  updatePokeBar();
 }
 
 /* ---------- today's study ---------- */
@@ -12066,37 +13042,27 @@ function incrementSelfProgress(src, opts){
   const fromMeal = src === 'meal';
   const fromMind = src === 'mind';
   state.study.selfCount = (state.study.selfCount || 0) + 1;
-  if(state.study.selfCount >= BOOST_MAX){
-    state.study.selfCount = 0;
-    state.study.tickets = (state.study.tickets || 0) + 1;
-    flashSelfFull();
-    if(!opts.silent){
-      playMissionSfx(()=>{ chime(); powerSfx(); }); confetti();
-      toast(fromNight
-        ? '🎟 9:40 전 잘 준비 완료로 별을 다 모았어요! 포켓몬 강화권 1장!'
-        : fromMeal
-          ? (modeId === 'school' ? '🎟 7시 50분 전 식사 보너스로 별을 다 모았어요! 포켓몬 강화권 1장!'
-                               : '🎟 식사에 집중해서 별을 다 모았어요! 포켓몬 강화권 1장!')
-          : fromMind
-            ? '🎟 마음 스킬 3번 읽고 별을 다 모았어요! 포켓몬 강화권 1장!'
-            : fromMission
-              ? '🎟 미션으로 별을 다 모았어요! 포켓몬 강화권 1장!'
-              : '🎟 포켓몬 강화권 1장을 받았어요! 도감에서 강화해요!');
-    }
-    return true;             // 강화권을 받았다
-  }
-  /* v71 — quiet: 별 진행 토스트만 양보한다(축하 카드가 같은 말을 한다). 강화권 축하는 위에서 그대로. */
+  /* v3.9.0 — ⚡ 강화 XP → 🎟 강화권 교환(8개 = 1장)은 주말 정산 데이에만 한다(평일 잠금).
+     그래서 8개가 넘어도 강화권으로 저절로 바뀌지 않고, 주말 정산 화면의 [🎟 강화권 1장 교환]으로 바꾼다. */
+  if(state.study.selfCount === BOOST_MAX) flashSelfFull();
+  /* v71 — quiet: 별 진행 토스트만 양보한다(축하 카드가 같은 말을 한다). */
   if(!opts.silent && !opts.quiet){
     blip();
-    toast(fromNight
-      ? `🌙 9:40 전 잘 준비 완료! 강화권 별 ${state.study.selfCount}/${BOOST_MAX}`
-      : fromMeal
-        ? `🍚 ${mealChipName()}! ⚡ 강화 XP ${state.study.selfCount}/${BOOST_MAX}`
-        : fromMind
-          ? `🔥 마음 스킬 3개 완성! ⚡ 강화 XP ${state.study.selfCount}/${BOOST_MAX}`
-          : fromMission
-            ? `🏥 미션 완료! ⚡ 강화 XP ${state.study.selfCount}/${BOOST_MAX}`
-            : `⚡ 강화 XP ${state.study.selfCount}/${BOOST_MAX}`);
+    if(state.study.selfCount === BOOST_MAX){
+      toast(fromNight
+        ? `🌙 9:40 전 잘 준비 완료! ⚡ 강화 XP ${BOOST_MAX}개를 모았어요 — 주말 정산 데이에 강화권으로 바꿔요!`
+        : `⚡ 강화 XP ${BOOST_MAX}개를 모았어요! 주말 정산 데이에 강화권으로 바꿔요!`);
+    }else{
+      toast(fromNight
+        ? `🌙 9:40 전 잘 준비 완료! ⚡ 강화 XP ${state.study.selfCount}/${BOOST_MAX}`
+        : fromMeal
+          ? `🍚 ${mealChipName()}! ⚡ 강화 XP ${state.study.selfCount}/${BOOST_MAX}`
+          : fromMind
+            ? `🔥 마음 스킬 3개 완성! ⚡ 강화 XP ${state.study.selfCount}/${BOOST_MAX}`
+            : fromMission
+              ? `🏥 미션 완료! ⚡ 강화 XP ${state.study.selfCount}/${BOOST_MAX}`
+              : `⚡ 강화 XP ${state.study.selfCount}/${BOOST_MAX}`);
+    }
   }
   return false;
 }
@@ -12948,7 +13914,8 @@ function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;',
    '⚡ 강화 XP' 8칸과 강화권 장수는 여기서 그린다. */
 function renderHeaderXp(){
   const flash = selfFlashUntil > Date.now();
-  const cnt = flash ? BOOST_MAX : Math.max(0, Math.min(BOOST_MAX, state.study.selfCount || 0));
+  const raw = Math.max(0, Math.floor(state.study.selfCount || 0));   // v3.9.0 — 8개가 넘어도 그대로 쌓인다(교환은 주말에)
+  const cnt = flash ? BOOST_MAX : Math.min(BOOST_MAX, raw);
   const g = document.getElementById('hxpGauge');
   if(g){
     g.innerHTML = '';
@@ -12959,11 +13926,15 @@ function renderHeaderXp(){
     }
   }
   const n = document.getElementById('hxpCnt');
-  if(n) n.textContent = `${cnt}/${BOOST_MAX}`;
+  if(n) n.textContent = `${raw}/${BOOST_MAX}`;
   const tk = document.getElementById('hxpTicket');
   if(tk) tk.textContent = `🎟 ${state.study.tickets || 0}장`;
+  const open = settleOpen();
   const card = document.getElementById('hxpBoost');
-  if(card) card.classList.toggle('hot', (state.study.tickets || 0) > 0);
+  if(card){
+    card.classList.toggle('hot', (state.study.tickets || 0) > 0 && open);
+    card.classList.toggle('locked', !open);
+  }
 }
 
 /* =========================================================
@@ -13768,7 +14739,7 @@ function switchPanelTab(name, opts){
   panel.querySelectorAll('.ppane').forEach(p=> p.classList.toggle('show', p.dataset.ppane === name));
   if(name === 'say'){ renderAffirmSettings(); renderMissionSettings(); }
   if(name === 'time'){ renderPanelStatus(); renderPanelMode(); renderEarlyState(); renderCalSettings(); }
-  if(name === 'reward'){ renderFruitSettings(); renderBoostSettings(); }   // 🍎 v48 · v3.7.0 — 열 때마다 지금 보유량으로 맞춘다
+  if(name === 'reward'){ renderFruitSettings(); renderBoostSettings(); renderSettlePreviewSettings(); }   // 🍎 v48 · v3.7.0 · v3.9.0 — 열 때마다 지금 보유량으로 맞춘다
   if(name === 'data'){ renderCalSettings(); renderDriveSettings(); if(driveUrl()) driveAskStatus(false); renderLockSettings(); fillLockPinField(); }   // 📅 v90 캘린더 연결 상태 · ☁️ v101 드라이브 백업 상태 · 🔐 v3.7.1 등록된 비번을 숫자로 보여 준다
   const body = document.getElementById('setBody');
   if(body && !(opts && opts.silent)) body.scrollTop = 0;
@@ -14579,6 +15550,12 @@ document.getElementById('resetTasks').addEventListener('click', parentOnly(()=>{
     while(rc.ids.length){ const pk = returnCaughtPokemon(rc.ids.pop()); if(pk) returned++; }
   }
   state.routineCatch = null;           // 오늘 잡은 포켓몬 기록도 비운다
+  /* v3.9.0 — 오늘 받은 퍼즐 조각도 함께 되돌린다 */
+  if(d.pieceAward){
+    const pn = (d.pieceAward.morning ? 1 : 0) + (d.pieceAward.after ? 1 : 0);
+    if(pn > 0){ const p = syncPieceWeek(); p.count = Math.max(0, p.count - pn); }
+  }
+  d.pieceAward = { morning:false, after:false };
   state.xp = 0;                        // 오늘 얻은 경험치
   state.xpDate = todayKey();           // 날짜도 오늘로 맞춰 rollXpDay 가 다시 지우지 않게 한다
   d.slots = {};
@@ -14598,14 +15575,13 @@ document.getElementById('resetTasks').addEventListener('click', parentOnly(()=>{
   pastKey = null;                      // v72 — 열어 둔 지난 모험도 닫는다
   aheadKey = null;                     // v79 — 미리 열어 둔 다음 모험도 닫는다
   curRKey = null; syncRoutine(); renderProgress();
-  renderStudy(); renderDex(); renderWild();
+  renderStudy(); renderDex(); renderWild(); renderPieceUI(true);
   toast(returned ? `오늘 할 일·경험치·포켓몬 ${returned}마리를 리셋했어요` : '오늘 할 일과 경험치를 리셋했어요');
 }));
 /* v3.7.1 — ⚡ 경험치 +50 / −50 (설정 > 🎁 보상·도감 · 예전 테스트 탭에서 옮김) */
 document.getElementById('xpPlus').addEventListener('click', parentOnly(()=>{
   rollXpDay();
   state.xp += 50; save(); renderWild(); toast('⚡ 경험치 +50!');
-  maybeCatch();
 }));
 document.getElementById('xpMinus').addEventListener('click', parentOnly(()=>{
   rollXpDay();
@@ -16233,6 +17209,7 @@ function tick(){
     if(panel.classList.contains('show') && panelTab === 'say') renderAffirmTomorrow();
   }
   const now = renderProgress();
+  renderPieceUI(false);              /* v3.9.0 — 주말 정산 데이 띠·헤더 조각 카드 (바뀔 때만 다시 그린다) */
   /* 아침 마감 알림 — 방과후·공휴일 모드는 마감 뒤 대기·휴식 화면으로 넘어가지만 알림은 그대로 울린다 */
   if(now < DEPART + 15) checkDepartAlert(now);
   checkNightStart(now);              // 21:00 취침 시작음·안내 (하루 한 번)
@@ -16241,6 +17218,40 @@ function tick(){
   checkWeatherBrief(now);            // v75 — 아침 날씨 브리핑 팝업 (기상~출발 전, 하루 한 번)
 }
 setInterval(tick, 250);
+
+/* ---------- v3.9.0 — 🧩 주말 정산 데이 · 직접 선택 · 미리보기 토글 연결 ---------- */
+(function bindSettlement(){
+  const on = (id, fn)=>{ const el = document.getElementById(id); if(el) el.addEventListener('click', fn); };
+  on('settleBar', settleBarTap);
+  on('hxpPiece', hxpPieceTap);
+  on('hxpBoost', hxpPieceTap);
+  const hp = document.getElementById('hxpPiece');
+  if(hp) hp.addEventListener('keydown', e=>{ if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); hxpPieceTap(); } });
+  const hb = document.getElementById('hxpBoost');
+  if(hb) hb.addEventListener('keydown', e=>{ if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); hxpPieceTap(); } });
+  const ov = document.getElementById('settleOverlay');
+  if(ov) ov.addEventListener('click', e=>{ if(e.target === ov) closeSettlement(); });
+  on('settleClose', closeSettlement);
+  on('settleFinishBtn', settleFinish);
+  const pv = document.getElementById('pickOverlay');
+  if(pv) pv.addEventListener('click', e=>{ if(e.target === pv) closePick(); });
+  on('pickClose', closePick);
+  on('pickCancel', closePick);
+  on('pickOk', confirmPick);
+  on('settlePreviewSw', parentOnly(()=>{
+    state.settlePreview = !state.settlePreview;
+    save();
+    renderSettlePreviewSettings(); renderPieceUI(true); renderHeaderXp(); renderDex();
+    toast(state.settlePreview ? '🎁 주말 정산 데이 미리보기를 켰어요' : '🎁 주말 정산 데이 미리보기를 껐어요');
+  }));
+  document.addEventListener('keydown', e=>{
+    if(e.key !== 'Escape') return;
+    const p = document.getElementById('pickOverlay');
+    if(p && p.classList.contains('show')){ closePick(); return; }
+    const sv = document.getElementById('settleOverlay');
+    if(sv && sv.classList.contains('show')) closeSettlement();
+  });
+})();
 
 /* ---------- init ---------- */
 /* v69 — 확인 팝업이 떠 있는 사이 앱이 다시 열리면, 마지막 하나까지 채운 루틴은
@@ -16261,6 +17272,8 @@ renderAffirm();
 renderModePills();
 normalizeWild();
 renderWild();
+renderPieceUI(true);
+renderSettlePreviewSettings();
 window.addEventListener('resize', ()=>{ fitAffirm(); });
 /* 도감 200마리는 대시보드 첫 그림 이후에 조용히 준비한다 (첫 로딩을 가볍게) */
 updateDexReward();
