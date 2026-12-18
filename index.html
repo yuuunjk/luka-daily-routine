@@ -16,8 +16,11 @@
        2026-12-28(월)부터 정상 월~일 주 (매주 토·일 10:30~20:00 정산).
      · 평일 잠금: 경험치 100 즉시 포획(maybeCatch)·도감 등록 애니메이션·강화 XP 교환(8개→강화권 1장, 자동 교환도 없앰)·
        포켓몬 강화는 주말 정산 데이에만. 평일에는 모인 조각·강화 XP 숫자만 담백하게 보여 준다.
-     · 화면: 상단 '다음 목표' 칸 → 🧩 이번 주 퍼즐 조각(총 n / 10 · 완성 예정 볼) · 루틴 구역 맨 위 🎁 주말 정산 데이 띠
-       · 도감 머리에 🔮 마스터볼 조각 n / 3. 요일별 조각 수는 표시하지 않는다.
+     · 화면: 상단 '다음 목표' 칸 → 🧩 이번 주 퍼즐 조각(n조각 · 완성 예정 볼) · 루틴 구역 맨 위 🎁 주말 정산 데이 띠
+       · 도감 머리에 🔮 마스터볼 조각 n개. 요일별 조각 수는 표시하지 않는다.
+     · 2026-12-18 표기 수정(사용자 요청 "조각이랑 강화xp 모두 분수형태로 표기하지말고 그냥 지금까지 모은 것만 알려줘"):
+       조각·마스터볼 조각·강화 XP 는 'n / 10'·'n / 8'·'n / 3' 분수 대신 모은 개수만('7조각'·'마스터볼 조각 1개'·'강화 XP 5개') 보여 준다.
+       (10칸 조각 줄·3칸 마스터볼 슬롯·8칸 강화 XP 게이지와 '8개 = 강화권 1장' 안내는 그대로 둔다.)
      · 데이터: state.piece = { week, count, settled, settledTier, settledCount, master, claim } · state.settlePreview ·
        day.pieceAward. 기존 도감·파트너·XP(state.xp)·과일·강화 XP/강화권·시트/드라이브 백업·비상비번 1004·sessionStorage 탭 기억은 그대로.
        서비스 워커(sw.js) 없음. APP_VERSION v3.8.0 → v3.9.0 -->
@@ -5220,13 +5223,13 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
           <img class="hxp-art" id="wildArt" data-pk="ball" alt="이번 주 퍼즐 조각">
           <div class="hxp-col">
             <div class="hxp-lab"><span class="hxp-k">🧩 이번 주 조각</span><b id="wildName">조각 모으는 중</b></div>
-            <div class="xpbar"><div class="xf" id="wildXpFill" style="width:0%"></div><div class="xt" id="wildXpText">0 / 10 조각</div></div>
+            <div class="xpbar"><div class="xf" id="wildXpFill" style="width:0%"></div><div class="xt" id="wildXpText">0조각</div></div>
           </div>
         </div>
         <!-- 오른쪽 열 아래 — ⚡ 강화 XP (위 칸과 너비가 같다) -->
         <!-- v3.9.0 — ⚡ 강화 XP → 🎟 강화권 교환은 주말 정산 데이에만 (평일에는 🔒 표시) -->
         <div class="hxp-card hxp-boost" id="hxpBoost" role="button" tabindex="0" title="⚡ 강화 XP 8개 = 주말 정산 데이에 강화권 1장">
-          <div class="hxp-lab"><span class="hxp-k">⚡<span class="hxp-word"> 강화 XP</span></span><b id="hxpCnt">0/8</b><span class="hxp-lk" id="hxpLock" title="주말 정산 데이에 교환할 수 있어요" aria-label="주말 정산 데이에 교환">🔒</span><span class="hxp-tk" id="hxpTicket">🎟 0장</span></div>
+          <div class="hxp-lab"><span class="hxp-k">⚡<span class="hxp-word"> 강화 XP</span></span><b id="hxpCnt">0개</b><span class="hxp-lk" id="hxpLock" title="주말 정산 데이에 교환할 수 있어요" aria-label="주말 정산 데이에 교환">🔒</span><span class="hxp-tk" id="hxpTicket">🎟 0장</span></div>
           <div class="hxp-gauge" id="hxpGauge" aria-hidden="true"></div>
         </div>
       </div>
@@ -6391,7 +6394,7 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
             <button class="switch" id="settlePreviewSw" type="button" role="switch" aria-checked="false" aria-label="강제로 주말 정산 데이 열기 (미리보기)"><i></i></button>
           </div>
         </div>
-        <div class="tgstate" id="settlePreviewState">미리보기 꺼짐 · 이번 주 0 / 10 조각 · 마스터볼 0 / 3</div>
+        <div class="tgstate" id="settlePreviewState">미리보기 꺼짐 · 이번 주 0조각 · 마스터볼 0개</div>
         <span class="phint">원래 주말 정산 데이는 토·일 10:30 ~ 20:00에 열려요</span>
       </div>
 
@@ -6399,7 +6402,7 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
       <div class="setcard">
         <div class="psec first">🎁 보상 조정</div>
         <div class="pnow" id="fruitNow">보유 🍎 0개 · 🌟 0개</div>
-        <div class="pnow" id="boostNow">⚡ 강화 XP 0/8 · 🎟 0장</div>
+        <div class="pnow" id="boostNow">⚡ 강화 XP 0개 · 🎟 0장</div>
         <div class="pgrid fgive">
           <span class="frow"><button class="pbtn fplus" id="fruitPlus" type="button">🍎 과일 +1</button><button class="pbtn fminus" id="fruitMinus" type="button" aria-label="과일 1개 빼기" title="과일 1개 빼기">−1</button></span>
           <span class="frow"><button class="pbtn fplus sp" id="specialPlus" type="button">🌟 스페셜 과일 +1</button><button class="pbtn fminus" id="specialMinus" type="button" aria-label="스페셜 과일 1개 빼기" title="스페셜 과일 1개 빼기">−1</button></span>
@@ -7397,9 +7400,9 @@ function renderPieceHead(){
   const xf = document.getElementById('wildXpFill');
   if(xf) xf.style.width = Math.min(100, cnt / PIECE_GOAL * 100) + '%';
   const xnum = document.getElementById('wildXpText');
-  if(xnum) xnum.textContent = cnt + ' / ' + PIECE_GOAL + ' 조각';
+  if(xnum) xnum.textContent = cnt + '조각';
   const card = document.getElementById('hxpPiece');
-  if(card) card.title = '이번 주 퍼즐 조각 ' + cnt + ' / ' + PIECE_GOAL + (kind === 'none' ? '' : ' · ' + BALL_NAME[kind] + ' 예정') + ' — 토·일 10:30~20:00 주말 정산 데이에 열려요';
+  if(card) card.title = '이번 주 퍼즐 조각 ' + cnt + '조각' + (kind === 'none' ? '' : ' · ' + BALL_NAME[kind] + ' 예정') + ' — 토·일 10:30~20:00 주말 정산 데이에 열려요';
 }
 function renderSettleBar(){
   const bar = document.getElementById('settleBar');
@@ -7426,7 +7429,7 @@ function renderSettleBar(){
   if(sub && sub.textContent !== subTx) sub.textContent = subTx;
   if(act && act.textContent !== actTx) act.textContent = actTx;
   if(mb){
-    const mTx = '🔮 마스터볼 조각 <b>' + p.master + ' / ' + MASTER_MAX + '</b>';
+    const mTx = '🔮 마스터볼 조각 <b>' + p.master + '개</b>';
     if(mb.innerHTML !== mTx) mb.innerHTML = mTx;
   }
   bar.setAttribute('aria-label', info.open ? '주말 정산 데이 열기' : '주말 정산 데이 — ' + subTx);
@@ -7525,7 +7528,7 @@ function renderSettlement(){
     hero.innerHTML = '<span class="stl-spark sp1">✦</span><span class="stl-spark sp2">✦</span><span class="stl-spark sp3">✦</span>'
       + big
       + '<div class="stl-hinfo">'
-      + '<span class="stl-htag">🧩 이번 주 <b>' + shownCnt + ' / ' + PIECE_GOAL + ' 조각</b></span>'
+      + '<span class="stl-htag">🧩 이번 주 <b>' + shownCnt + '조각</b></span>'
       + '<h2>' + h2 + '</h2>'
       + '<div class="stl-pieces">' + pieces + '</div>'
       + '<div class="stl-hnote">' + note + '</div>'
@@ -7600,7 +7603,7 @@ function renderSettlement(){
       ? (!settled && !p.claim.master ? '<span class="plus">이번 정산 +1</span>' : (settled && p.claim.master ? '<span class="plus">이번 정산 +1 받음</span>' : ''))
       : '';
     mb.innerHTML = '<div class="stl-mch"><b>🔮 전설의 포켓몬 · 마스터볼</b>' + plusChip + '</div>'
-      + '<div class="stl-mcs"><span class="t">마스터볼 조각</span><b>' + p.master + ' / ' + MASTER_MAX + '</b>' + slots + '</div>'
+      + '<div class="stl-mcs"><span class="t">마스터볼 조각</span><b>' + p.master + '개</b>' + slots + '</div>'
       + '<div class="stl-mcn">주간 랜덤 뽑기에서는 전설의 포켓몬이 나오지 않아요.</div>'
       + '<button class="stl-mbtn" id="masterOpenBtn" type="button"' + (canOpen ? '' : ' disabled') + '>✦ 마스터볼 열기: 전설의 포켓몬 확정 포획 ✦</button>'
       + '<div class="stl-mbh">' + (legendPool.length
@@ -7826,7 +7829,7 @@ function renderSettlePreviewSettings(){
   if(st){
     try{
       const p = syncPieceWeek();
-      st.textContent = (on ? '미리보기 켜짐' : '미리보기 꺼짐') + ' · 이번 주 ' + p.count + ' / ' + PIECE_GOAL + ' 조각 · 마스터볼 ' + p.master + ' / ' + MASTER_MAX;
+      st.textContent = (on ? '미리보기 켜짐' : '미리보기 꺼짐') + ' · 이번 주 ' + p.count + '조각 · 마스터볼 ' + p.master + '개';
     }catch(e){}
   }
 }
@@ -10789,7 +10792,7 @@ function doneSubHTML(key, res){
   if(res.late) return '시간이 늦어서 경험치는 다음에! 내일 다시 해 보자 😢';
   if(res.already) return '오늘 경험치는 이미 받았어요! 완료 확인만 챙겼어 🎉';
   if(res.piece){
-    return `🧩 몬스터볼 조각 +1 챙겼어요! (${state.piece.count} / ${PIECE_GOAL} 조각)`
+    return `🧩 몬스터볼 조각 +1 챙겼어요! (${state.piece.count}조각)`
       + (state.settlePreview || settleOpen() ? ' 🎁 주말 정산 데이에서 볼로 바꿔요!' : ' 토·일 주말 정산 데이에 볼로 바꿔요!');
   }
   if(res.xp){
@@ -10894,7 +10897,7 @@ function checkAllComplete(keyArg, opts){
   const gotPiece = awardPiece(key, d, now, { reclaim, pastOpen });
   save(); renderWild(); renderProgress(); renderTasks(); renderPieceUI(false);
   if(!card) toast(gotPiece
-    ? `🎉 ${R.stripLabel} 완료! 몬스터볼 조각 +1 (${state.piece.count} / ${PIECE_GOAL} 조각)`
+    ? `🎉 ${R.stripLabel} 완료! 몬스터볼 조각 +1 (${state.piece.count}조각)`
     : `🎉 ${R.stripLabel} 완료! 경험치 +${xp}!`);
   /* v82 — 루틴을 모두 끝낸 순간은 v80 이전의 완료 음원(차임 · 미션 MP3)이 맡는다.
      항목 체크 때 울린 피카츄가 남아 있으면 멈춰 두 소리가 겹치지 않게 한다. */
@@ -12632,7 +12635,7 @@ function tierTotals(){
 /* v3.9.0 — 도감 머리 오른쪽: 🔮 마스터볼 조각 현황 (전설의 포켓몬은 마스터볼로만 만난다) */
 function dexMilestoneText(){
   const p = syncPieceWeek();
-  return `🔮 마스터볼 조각 ${p.master} / ${MASTER_MAX}`;
+  return `🔮 마스터볼 조각 ${p.master}개`;
 }
 function dexList(){
   const q = dexQuery.trim();
@@ -12657,9 +12660,9 @@ function renderDex(){
 
   const _p = syncPieceWeek(), _k = pieceKindOf(_p.count);
   document.getElementById('dexCnt').textContent =
-    `잡은 포켓몬 ${caughtCount()}/${DEX.length}마리 · 이번 주 ${_p.count} / ${PIECE_GOAL} 조각`
+    `잡은 포켓몬 ${caughtCount()}/${DEX.length}마리 · 이번 주 ${_p.count}조각`
     + (_p.settled ? ' (정산 완료)' : (_k === 'none' ? '' : ` (${BALL_NAME[_k]} 예정)`));
-  document.getElementById('dexMile').textContent = dexMilestoneText();   // v3.9.0 — 🔮 마스터볼 조각 n / 3
+  document.getElementById('dexMile').textContent = dexMilestoneText();   // v3.9.0 — 🔮 마스터볼 조각 n개
   updateDexReward();
 }
 /* 도감 카드는 한 번에 60장씩 그린다 — 200장 전부 그리면 태블릿에서 첫 화면이 버벅여요.
@@ -13054,14 +13057,14 @@ function incrementSelfProgress(src, opts){
         : `⚡ 강화 XP ${BOOST_MAX}개를 모았어요! 주말 정산 데이에 강화권으로 바꿔요!`);
     }else{
       toast(fromNight
-        ? `🌙 9:40 전 잘 준비 완료! ⚡ 강화 XP ${state.study.selfCount}/${BOOST_MAX}`
+        ? `🌙 9:40 전 잘 준비 완료! ⚡ 강화 XP ${state.study.selfCount}개`
         : fromMeal
-          ? `🍚 ${mealChipName()}! ⚡ 강화 XP ${state.study.selfCount}/${BOOST_MAX}`
+          ? `🍚 ${mealChipName()}! ⚡ 강화 XP ${state.study.selfCount}개`
           : fromMind
-            ? `🔥 마음 스킬 3개 완성! ⚡ 강화 XP ${state.study.selfCount}/${BOOST_MAX}`
+            ? `🔥 마음 스킬 3개 완성! ⚡ 강화 XP ${state.study.selfCount}개`
             : fromMission
-              ? `🏥 미션 완료! ⚡ 강화 XP ${state.study.selfCount}/${BOOST_MAX}`
-              : `⚡ 강화 XP ${state.study.selfCount}/${BOOST_MAX}`);
+              ? `🏥 미션 완료! ⚡ 강화 XP ${state.study.selfCount}개`
+              : `⚡ 강화 XP ${state.study.selfCount}개`);
     }
   }
   return false;
@@ -13078,22 +13081,22 @@ function decrementSelfProgress(src, opts){
     if(!opts.silent){
       sad();
       toast(fromNight
-        ? `잘 준비 완료를 취소했어요 · ${state.study.selfCount}/${BOOST_MAX}`
+        ? `잘 준비 완료를 취소했어요 · ${state.study.selfCount}개`
         : fromMeal
-          ? `🍚 ${mealChipName()} 보너스를 취소했어요 · ${state.study.selfCount}/${BOOST_MAX}`
+          ? `🍚 ${mealChipName()} 보너스를 취소했어요 · ${state.study.selfCount}개`
           : fromMind
-            ? `마음 스킬 체크를 풀어 보너스를 취소했어요 · ${state.study.selfCount}/${BOOST_MAX}`
+            ? `마음 스킬 체크를 풀어 보너스를 취소했어요 · ${state.study.selfCount}개`
             : fromMission
-              ? `🏥 미션을 한 번 취소했어요 · ${state.study.selfCount}/${BOOST_MAX}`
-              : `오늘의 강화 XP를 취소했어요 · ${state.study.selfCount}/${BOOST_MAX}`);
+              ? `🏥 미션을 한 번 취소했어요 · ${state.study.selfCount}개`
+              : `오늘의 강화 XP를 취소했어요 · ${state.study.selfCount}개`);
     }
   }else if(state.study.tickets > 0){
     state.study.tickets--;
     state.study.selfCount = BOOST_MAX - 1;
-    if(!opts.silent){ blip(); toast(`🎟 방금 받은 강화권 1장을 되돌렸어요 · ${BOOST_MAX-1}/${BOOST_MAX}`); }
+    if(!opts.silent){ blip(); toast(`🎟 방금 받은 강화권 1장을 되돌렸어요 · ${BOOST_MAX-1}개`); }
   }else{
     state.study.selfCount = 0;
-    if(!opts.silent) toast(`이미 강화권으로 바뀌어서 오늘 체크는 빼기만 했어요 · 0/${BOOST_MAX}`);
+    if(!opts.silent) toast(`이미 강화권으로 바뀌어서 오늘 체크는 빼기만 했어요 · 0개`);
   }
 }
 
@@ -13235,8 +13238,8 @@ function selfToggle(){
     if(!gotTicket){
       blip();
       toast(got
-        ? `⭐ 스페셜 과일 +${got}! · ⚡ 강화 XP ${state.study.selfCount}/${BOOST_MAX}`
-        : `⚡ 강화 XP ${state.study.selfCount}/${BOOST_MAX} · 스페셜 과일은 오늘 이미 받았어요`);
+        ? `⭐ 스페셜 과일 +${got}! · ⚡ 강화 XP ${state.study.selfCount}개`
+        : `⚡ 강화 XP ${state.study.selfCount}개 · 스페셜 과일은 오늘 이미 받았어요`);
     }
     /* 강화권을 받은 순간이면 incrementSelfProgress 가 이미 축하 토스트·폭죽을 냈다 — 덮지 않는다 */
   }
@@ -13926,7 +13929,7 @@ function renderHeaderXp(){
     }
   }
   const n = document.getElementById('hxpCnt');
-  if(n) n.textContent = `${raw}/${BOOST_MAX}`;
+  if(n) n.textContent = `${raw}개`;
   const tk = document.getElementById('hxpTicket');
   if(tk) tk.textContent = `🎟 ${state.study.tickets || 0}장`;
   const open = settleOpen();
@@ -15763,7 +15766,7 @@ function renderBoostSettings(){
   if(!el) return;
   const c = Math.max(0, Math.min(BOOST_MAX, state.study.selfCount || 0));
   const t = Math.max(0, state.study.tickets || 0);
-  el.innerHTML = `⚡ 강화 XP <b>${c}/${BOOST_MAX}</b> · <b>🎟 ${t}장</b>`;
+  el.innerHTML = `⚡ 강화 XP <b>${c}개</b> · <b>🎟 ${t}장</b>`;
   const xm = document.getElementById('boostXpMinus'), tm = document.getElementById('ticketMinus');
   if(xm) xm.disabled = c <= 0;
   if(tm) tm.disabled = t <= 0;
@@ -15784,7 +15787,7 @@ function parentBoostStep(kind, delta){
     const c = state.study.selfCount || 0;
     if(c <= 0){ renderBoostSettings(); return; }               // 0칸이면 그대로
     state.study.selfCount = c - 1;
-    toast(`⚡ 강화 XP −1 · ${state.study.selfCount}/${BOOST_MAX}`);
+    toast(`⚡ 강화 XP −1 · ${state.study.selfCount}개`);
   }
   save(); renderStudy(); renderDex(); renderBoostSettings();
 }
