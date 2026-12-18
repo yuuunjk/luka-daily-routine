@@ -24,6 +24,11 @@
      · 데이터: state.piece = { week, count, settled, settledTier, settledCount, master, claim } · state.settlePreview ·
        day.pieceAward. 기존 도감·파트너·XP(state.xp)·과일·강화 XP/강화권·시트/드라이브 백업·비상비번 1004·sessionStorage 탭 기억은 그대로.
        서비스 워커(sw.js) 없음. APP_VERSION v3.8.0 → v3.9.0 -->
+<!-- 2026-12-18 — ⚡ 강화 XP 8칸 네모 게이지 제거 (사용자 요청 "강화xp 네모 칸도 없어야 하지 않아?")
+     · 상단 헤더 ⚡ 강화 XP 카드: 8칸 게이지(#hxpGauge · .hxp-gauge)를 걷어내고 '⚡ 강화 XP 5개 · 🎟 0장'(평일 🔒)만 한 줄로 가운데 정렬.
+     · 주말 정산 모달 ⚡ 강화 XP 교환 섹션: 8칸 게이지(.stl-xboxes · .stl-xb)와 곁문구(.rt · .stl-xafter · .stl-xnote)를 걷어내고
+       '강화 XP 5개 · 8개 = 강화권 1장' 텍스트와 [🎟 강화권 1장 교환] · [⚡ 포켓몬 강화] 버튼만 배치.
+     · 강화 XP 적립·강화권 교환(8개 = 1강화권, 주말 정산 데이에만) 규칙·데이터는 그대로. APP_VERSION v3.9.0 유지 · sw.js 없음. -->
 <!-- 2026-12-18 — 📰 오늘의 신문 보상·팝업·설명서 항목 제거
      (사용자 요청 "그냥 루틴에 보상 넣지 않을래. 신문은 그냥 신문 그 자체로 하자. 루틴에도 팝업 기능과 강화xp 주는 거 없애. 설명서에서도 삭제해.")
      · 걷어낸 것 — 오늘의 신문(kidsnews) 강화 XP 지급(kidsnewsAwardNow · newsRewards · newsDates · kidsnewsQuiz*),
@@ -1508,15 +1513,9 @@
   /* 미니 XP 바 — wildbox 의 .xpbar 를 그대로 쓰고 크기만 줄인다 */
   header.sky .hxp-routine .xpbar{flex:1 1 auto; width:auto; min-width:3em; height:1.24em;}
   header.sky .hxp-routine .xpbar .xt{font-size:.68em; line-height:1.82em;}
-  header.sky .hxp-boost .hxp-lab{justify-content:flex-start; gap:.3em;}
+  header.sky .hxp-boost .hxp-lab{justify-content:flex-start; gap:.3em; font-size:.86em;}
   header.sky .hxp-boost .hxp-lab b{color:#a8791a;}
   header.sky .hxp-tk{color:#7a5b00; font-size:1.44em; margin-left:auto; line-height:1.15;}
-  header.sky .hxp-gauge{display:flex; gap:.16em;}
-  header.sky .hxp-gauge i{display:block; flex:1 1 0; min-width:0; height:1.02em; border-radius:.24em;
-    background:#fffdf6; border:2px solid #cdba88; box-shadow:inset 0 1px 2px rgba(150,125,70,.12);
-    transition:background .18s,border-color .18s;}
-  header.sky .hxp-gauge i.on{background:linear-gradient(180deg,#ffd95a,#f5b400); border-color:#d79a00;
-    box-shadow:0 1px 3px rgba(190,130,0,.4);}
   header.sky .hxp-boost.hot{background:#fffbe8; border-color:#e0a800;}
   /* 세로로 긴 화면(휴대폰·태블릿 세로)에서는 칸이 아주 좌아져 라벨 글자가 이름을 밀어낸다.
      그럴 땐 '다음 목표' 라벨을 감추고 아이콘·이름만 남긴다 — 아이콘과 이름으로도 읽힌다.
@@ -1532,7 +1531,7 @@
     header.sky .hxp-partner .hxp-lab b.l5{font-size:1.7em;}
     header.sky .hxp-partner .hxp-lab b.l6{font-size:1.35em;}
     header.sky .hxp-tk{font-size:1.2em;}
-    header.sky .hxp-boost .hxp-lab{gap:.18em;}
+    header.sky .hxp-boost .hxp-lab{gap:.18em; font-size:.76em;}
     /* v60 — 폭이 좁은 세로 화면에서는 글자 폭이 넓은 웹폰트가 '이상해씨'와 '0/8'을 밀어낸다.
        '다음 목표' 라벨을 감추는 기존 방식과 같이 '강화 XP' 낱말도 감추고,
        ⚡ 아이콘·개수·강화권은 그대로 둔다. 숫자와 이름은 줄어들지 않게 한다. */
@@ -4876,7 +4875,6 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
   header.sky .hxp-routine:focus-visible{outline:3px solid #ffd75e; outline-offset:2px;}
   header.sky .hxp-lk{display:none; font-size:.88em; line-height:1;}
   header.sky .hxp-boost.locked .hxp-lk{display:inline;}
-  header.sky .hxp-boost.locked .hxp-gauge i.on{background:linear-gradient(180deg,#d9d2bf,#bcb39c); border-color:#a89f88;}
   header.sky .hxp-boost{cursor:pointer;}
 
   /* 주말 정산 데이 띠 (루틴 구역 맨 위) */
@@ -5015,7 +5013,7 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
   .stl-mbtn:active{transform:translateY(2px); box-shadow:0 2px 0 #4a2a86;}
   .stl-mbtn:disabled{background:#cfc6dd; box-shadow:0 3px 0 #b7adc6; color:#f7f4fb; cursor:default; transform:none;}
   .stl-mbh{text-align:center; font-size:11.5px; font-weight:800; color:#5b3d8f;}
-  .stl-boost{flex:1 1 0; min-height:0; display:flex; flex-direction:column; gap:6px; padding:12px 14px 12px;
+  .stl-boost{flex:1 1 0; min-height:0; display:flex; flex-direction:column; justify-content:center; gap:10px; padding:12px 14px 12px;
     background:#fff; border:1.5px solid #efe5cf; border-radius:18px;}
   .stl-xch{display:flex; align-items:center; gap:8px;}
   .stl-xch b{font-size:15.5px; font-weight:900; color:#4a3b2a;}
@@ -5024,10 +5022,6 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
   .stl-xcrow{display:flex; align-items:baseline; gap:7px; flex-wrap:wrap;}
   .stl-xcrow .big{font-size:22px; font-weight:900; color:#e0900a; letter-spacing:-.5px;}
   .stl-xcrow .lb{font-size:12.5px; font-weight:800; color:#6b5a3e;}
-  .stl-xcrow .rt{margin-left:auto; font-size:11.5px; font-weight:800; color:#8a7a66;}
-  .stl-xboxes{display:flex; gap:4px;}
-  .stl-xb{flex:1 1 0; height:14px; border-radius:5px; background:#f1ecdd; border:1.5px solid #e3d9bf;}
-  .stl-xb.f{background:linear-gradient(180deg,#ffd95a,#f5b400); border-color:#d79a00;}
   .stl-xbtns{display:flex; gap:6px; margin-top:2px;}
   .stl-xbtn{flex:1 1 0; min-width:0; min-height:40px; border:none; border-radius:12px; cursor:pointer; font-family:inherit;
     font-size:13px; font-weight:900; padding:5px 6px; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
@@ -5035,9 +5029,6 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
   .stl-xbtn.ghost{background:#fff; border:2px solid #e6d9b8; color:#6b5a3e;}
   .stl-xbtn:active{transform:translateY(2px);}
   .stl-xbtn:disabled{opacity:.45; cursor:default; transform:none; box-shadow:none;}
-  .stl-xafter{font-size:11.5px; font-weight:800; color:#8a7a66;}
-  .stl-xafter b{color:#b07a00;}
-  .stl-xnote{margin-top:auto; font-size:11px; font-weight:800; color:#8a7a66; line-height:1.35;}
 
   /* 🎯 포켓몬 직접 선택 팝업 */
   .pickov{z-index:54; background:rgba(18,24,38,.62); padding:14px;}
@@ -5230,7 +5221,6 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
         <!-- v3.9.0 — ⚡ 강화 XP → 🎟 강화권 교환은 주말 정산 데이에만 (평일에는 🔒 표시) -->
         <div class="hxp-card hxp-boost" id="hxpBoost" role="button" tabindex="0" title="⚡ 강화 XP 8개 = 주말 정산 데이에 강화권 1장">
           <div class="hxp-lab"><span class="hxp-k">⚡<span class="hxp-word"> 강화 XP</span></span><b id="hxpCnt">0개</b><span class="hxp-lk" id="hxpLock" title="주말 정산 데이에 교환할 수 있어요" aria-label="주말 정산 데이에 교환">🔒</span><span class="hxp-tk" id="hxpTicket">🎟 0장</span></div>
-          <div class="hxp-gauge" id="hxpGauge" aria-hidden="true"></div>
         </div>
       </div>
       <!-- Weather + v94 오늘 일정·준비물 칸 -->
@@ -7619,20 +7609,12 @@ function renderSettlement(){
     const raw = Math.max(0, Math.floor(state.study.selfCount || 0));
     const tk = Math.max(0, state.study.tickets || 0);
     const canEx = raw >= BOOST_MAX;
-    let g = '';
-    for(let i = 0; i < BOOST_MAX; i++) g += '<span class="stl-xb' + (i < Math.min(raw, BOOST_MAX) ? ' f' : '') + '"></span>';
-    const rest = raw - BOOST_MAX;
-    const restTx = rest > 0 ? rest + '개는 그대로 남아요' : (raw >= BOOST_MAX ? '1장으로 바꿀 수 있어요!' : '아직 ' + (BOOST_MAX - raw) + '개 모자라요');
     bst.innerHTML = '<div class="stl-xch"><b>⚡ 강화 XP 교환</b><span class="open">✅ 지금 열려 있어요 · 주말</span></div>'
-      + '<div class="stl-xcrow"><span class="big">강화 XP ' + raw + '개</span><span class="lb">' + BOOST_MAX + '개 = 강화권 1장</span>'
-      + '<span class="rt">' + restTx + '</span></div>'
-      + '<div class="stl-xboxes">' + g + '</div>'
+      + '<div class="stl-xcrow"><span class="big">강화 XP ' + raw + '개</span><span class="lb">' + BOOST_MAX + '개 = 강화권 1장</span></div>'
       + '<div class="stl-xbtns">'
       + '<button class="stl-xbtn gold" id="boostExBtn" type="button"' + (canEx ? '' : ' disabled') + '>🎟 강화권 1장 교환</button>'
       + '<button class="stl-xbtn ghost" id="boostUpBtn" type="button"' + (tk > 0 ? '' : ' disabled') + '>⚡ 포켓몬 강화 (🎟 ' + tk + '장)</button>'
-      + '</div>'
-      + '<div class="stl-xafter">' + (canEx ? '교환하면 <b>🎟 강화권 1장</b> · 강화 XP <b>' + rest + '개</b>가 남아요' : '8개를 모으면 강화권 1장으로 바꿀 수 있어요.') + '</div>'
-      + '<div class="stl-xnote">주말 정산 데이에만 교환과 포켓몬 강화가 열려요.<br>평일에는 모인 강화 XP 숫자만 올라가요.</div>';
+      + '</div>';
     const ex = $('boostExBtn'); if(ex) ex.addEventListener('click', settleExchangeBoost);
     const up = $('boostUpBtn'); if(up) up.addEventListener('click', settleGoUpgrade);
   }
@@ -13914,20 +13896,9 @@ function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;',
 
 /* ---------- 상단 날씨 오른쪽 XP 패널 ----------
    '루틴 XP'(다음 목표 포켓몬 진행)는 renderWild 가 그리고,
-   '⚡ 강화 XP' 8칸과 강화권 장수는 여기서 그린다. */
+   '⚡ 강화 XP' 모은 개수와 강화권 장수는 여기서 그린다(8칸 게이지는 v3.9.0 뒤 제거). */
 function renderHeaderXp(){
-  const flash = selfFlashUntil > Date.now();
   const raw = Math.max(0, Math.floor(state.study.selfCount || 0));   // v3.9.0 — 8개가 넘어도 그대로 쌓인다(교환은 주말에)
-  const cnt = flash ? BOOST_MAX : Math.min(BOOST_MAX, raw);
-  const g = document.getElementById('hxpGauge');
-  if(g){
-    g.innerHTML = '';
-    for(let i=0;i<BOOST_MAX;i++){
-      const s = document.createElement('i');
-      if(i < cnt) s.className = 'on';
-      g.appendChild(s);
-    }
-  }
   const n = document.getElementById('hxpCnt');
   if(n) n.textContent = `${raw}개`;
   const tk = document.getElementById('hxpTicket');
