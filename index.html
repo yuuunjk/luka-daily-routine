@@ -4,9 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>LUKA DAILY ROUTINE</title>
-<!-- v3.9.0 — 🧩 평일 조각 수집 → 주말 정산 데이 (2026-12-18 사용자 확정 규칙)
-     · 월~금 아침(시간 내)·오후(시간 내) 루틴 = 몬스터볼 퍼즐 조각 +1 (하루 최대 2) · 토요일 아침 루틴까지 +1
-       (일요일·토요일 오후는 없음) → 한 주 최대 11조각, 보상 기준 10조각.
+<!-- v3.9.0 — 🧩 평일 조각 수집 → 주말 정산 데이 (2026-12-18 사용자 확정 규칙 · 12-20 일요일·공휴일 아침 조각 보완)
+     · 월~금 아침(시간 내)·오후(시간 내) 루틴 = 몬스터볼 퍼즐 조각 +1 (하루 최대 2) · 토요일 아침 루틴 +1
+       · 일요일(공휴일) 아침 루틴까지 +1 (토요일·일요일 오후는 없음) → 한 주 최대 12조각, 보상 기준 10조각.
+     · 2026-12-20 보완(사용자 요청 "공휴일 아침 루틴도 조각 줘"): 일요일·공휴일 아침 루틴(07:00~12:00 시간 내)까지 +1조각.
+       주말 정산을 마친(settled) 뒤에 받은 조각도 버리지 않고 state.piece.count 에 남겨 다음 주 조각(이월)에 더한다 —
+       주가 바뀔 때 syncPieceWeek 이 count 를 그대로 이어 가고, 정산 모달의 '정산 뒤에 받은 N조각은 다음 주 조각에 더해져요' 안내가 이를 알린다.
      · 주말 정산 데이 = 토·일 10:30 ~ 20:00 (20:01부터 닫힘) 또는 부모 설정 '강제로 주말 정산 데이 열기(미리보기)' 토글.
        1~3조각 보상 없음(다음 주 이월) · 4~6 몬스터볼[일반 직접 선택] · 7~8 수퍼볼[희귀 랜덤 + 일반 직접 선택] ·
        9조각 이상 하이퍼볼[희귀 직접 선택 + 일반 랜덤 + 마스터볼 조각 +1].
@@ -5429,23 +5432,23 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
       </div>
       <div class="guide-grid">
         <section class="gcard g-routine wide" aria-label="하루 루틴과 주말 정산">
-          <h3><span class="ic">🧩</span>평일 루틴 → 퍼즐 조각 → 주말 정산!</h3>
+          <h3><span class="ic">🧩</span>매일 루틴 → 퍼즐 조각 → 주말 정산!</h3>
           <div class="gformula">
             <span class="gf">☀️ 아침 <b>+1조각</b></span>
             <span class="op">+</span>
             <span class="gf">🎒 오후 <b>+1조각</b></span>
             <span class="op">=</span>
-            <span class="gf hot">한 주 <b>최대 11조각</b></span>
+            <span class="gf hot">한 주 <b>최대 12조각</b></span>
             <span class="op">→</span>
             <span class="gf ball">🎁 주말 정산 <b>볼 완성</b></span>
           </div>
           <ul>
             <li>🗓️ <b>월~금</b> 아침 루틴(시간 안에) <b>+1조각</b> · 오후 루틴(시간 안에) <b>+1조각</b> — 하루 최대 2조각</li>
-            <li><b>토요일 아침 루틴</b>도 <b>+1조각</b>! 일요일과 토요일 오후는 조각이 없어요 (한 주 최대 11조각 · 기준 10조각)</li>
+            <li><b>토요일 아침 루틴</b>과 <b>일요일(공휴일) 아침 루틴</b>도 <b>+1조각</b>! 토요일 오후와 일요일 오후는 조각이 없어요 (한 주 최대 12조각 · 보상 기준 10조각)</li>
             <li>🎁 <b>주말 정산 데이 — 토·일 10:30 ~ 20:00</b> (일주일에 한 번): 1~3조각은 다음 주로 이월 · <b>4~6 몬스터볼</b> 일반 1마리 직접 선택 · <b>7~8 수퍼볼</b> 희귀 1마리 랜덤 + 일반 1마리 직접 선택 · <b>9조각 이상 하이퍼볼</b> 희귀 1마리 직접 선택 + 일반 1마리 랜덤 + <b>마스터볼 조각 +1</b></li>
             <li>🔮 <b>마스터볼 조각 3개</b>가 모이면 주말 정산 데이에서 <b>[마스터볼 열기]</b> — 전설의 포켓몬을 확정으로 잡아요 (주간 랜덤 뽑기에는 전설이 나오지 않아요)</li>
             <li>⚡ <b>강화 XP 교환(8개 = 강화권 1장)</b>과 <b>포켓몬 강화</b>도 주말 정산 데이에만 열려요. 평일에는 숫자만 쌓여요</li>
-            <li>🗓️ 공휴일 모드는 아침 루틴(07:00~12:00) 하나로 <b>경험치 +100</b> — 월~금·토요일이면 <b>조각 +1</b> (일요일은 조각 없음)</li>
+            <li>🗓️ 공휴일 모드는 아침 루틴(07:00~12:00) 하나로 <b>경험치 +100</b> — 아침 루틴을 시간 안에 마치면 <b>조각 +1</b> (일요일·공휴일 아침도 포함)</li>
             <li>놓친 루틴은 쉬는 화면의 <b>[🕘 지난 모험 도전]</b>으로 마저 할 수 있어요 (부모님 확인)</li>
             <li>다음 루틴을 미리 하고 싶으면 쉬는 화면의 <b>[⏩ 다음 모험 미리 하기]</b>로 당겨서 할 수 있어요 (부모님 확인)</li>
             <li>오후 루틴을 끝내면 쉬는 화면의 파트너 말풍선 안에 <b>📚 오늘의 공부 N개 남았어!</b>가 나와요 — 누르면 공부 탭으로 바로 가요</li>
@@ -5454,7 +5457,7 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
             <li>아침 식사 카드의 <b>🙏 식사 전 기도 · 식사 후 기도</b> — 누르면 기도문이 커다란 글씨로 떠요 (기도를 봐도 루틴 체크는 그대로예요)</li>
             <li>🔥 마음 스킬을 소리 내어 3번 읽고 하이퍼볼 3개를 채우면 강화 XP +1!</li>
           </ul>
-          <div class="note">체크를 풀면 그 루틴에서 받은 조각도 같이 돌아가요</div>
+          <div class="note">체크를 풀면 그 루틴에서 받은 조각도 같이 돌아가요 · 주말 정산을 마친 뒤에 받은 조각은 다음 주 조각에 더해져요</div>
         </section>
 
         <section class="gcard g-night" aria-label="잘 준비 루틴">
@@ -7206,9 +7209,9 @@ const DAY_ORDER = [1,2,3,4,5,6,0];                          // 월 → 일
 const MIN_STUDY_ROWS = 8;                                    // 화면이 비어 보이지 않게 최소 8칸
 const BOOST_MAX = 8;                                          // ⚡ 강화 XP 8개 = 🎟 강화권 1장
 /* =========================================================
-   v3.9.0 — 🧩 평일 조각 수집 → 주말 정산 데이 (2026-12-18 사용자 확정 규칙)
+   v3.9.0 — 🧩 평일 조각 수집 → 주말 정산 데이 (2026-12-18 사용자 확정 규칙 · 12-20 일요일·공휴일 아침 보완)
    · 월~금 아침(시간 내)·오후(시간 내) 루틴 = 몬스터볼 퍼즐 조각 +1 (하루 최대 2)
-     · 토요일 아침 루틴까지 +1 (일요일·토요일 오후는 없음) → 한 주 최대 11조각 · 기준 10조각
+     · 토요일 아침 루틴 + 일요일(공휴일) 아침 루틴까지 +1 (토요일·일요일 오후는 없음) → 한 주 최대 12조각 · 보상 기준 10조각
    · 주말 정산 데이 = 토·일 10:30 ~ 20:00 (20:01부터 닫힘) 또는 부모 설정 '강제로 주말 정산 데이 열기(미리보기)'
        1~3조각 보상 없음(다음 주 이월) · 4~6 몬스터볼[일반 직접 선택] · 7~8 수퍼볼[희귀 랜덤 + 일반 직접 선택]
        9조각 이상 하이퍼볼[희귀 직접 선택 + 일반 랜덤 + 마스터볼 조각 +1]
@@ -7317,7 +7320,8 @@ function settleNextLabel(nxt){
 function pieceKindOf(n){ return n >= 9 ? 'hyper' : n >= 7 ? 'super' : n >= 4 ? 'monster' : 'none'; }
 
 /* ---------- 이번 주 조각 상태 (state.piece) ---------- */
-/* 주가 바뀌면 새 주로 넘긴다 — 안 쓴 조각(이월·미정산)은 count 그대로 이어 가고 정산 표시만 새로. */
+/* 주가 바뀌면 새 주로 넘긴다 — 안 쓴 조각(이월·미정산)은 count 그대로 이어 가고 정산 표시만 새로.
+   v3.9.0 보완 — 토·일 정산을 마친(settled) 뒤 일요일 아침 루틴으로 받은 조각도 count 에 남아 이대로 다음 주로 이어진다. */
 function syncPieceWeek(){
   const wk = weekEndKeyOf(getNow());
   if(!state.piece || typeof state.piece !== 'object') state.piece = { week:wk, count:0, settled:false, master:0, claim:{} };
@@ -7333,10 +7337,10 @@ function pieceAwardOf(d){
   if(!d.pieceAward || typeof d.pieceAward !== 'object') d.pieceAward = { morning:false, after:false };
   return d.pieceAward;
 }
-/* 이 루틴이 조각을 주는 날인가 — 월~금 아침·오후, 토요일 아침까지 (일요일·토요일 오후는 없음) */
+/* 이 루틴이 조각을 주는 날인가 — 아침은 월~일(일요일·공휴일 아침 포함), 오후는 월~금만 (토요일·일요일 오후는 없음) */
 function pieceDayAllows(key){
   const wd = getNow().getDay();            // 0=일 … 6=토
-  if(key === 'morning') return wd >= 1 && wd <= 6;
+  if(key === 'morning') return wd >= 0 && wd <= 6;   // v3.9.0 보완 — 일요일(공휴일) 아침 루틴(07:00~12:00)도 +1조각
   if(key === 'after') return wd >= 1 && wd <= 5;
   return false;
 }
@@ -7355,6 +7359,8 @@ function awardPiece(key, d, now, opts){
   if(!pieceOnTime(key, now, opts && opts.reclaim, opts && opts.pastOpen)) return 0;
   const p = syncPieceWeek();
   pa[key] = true;
+  /* v3.9.0 보완 — 토·일 주말 정산을 이미 마친(settled) 뒤에 일요일 아침 루틴으로 받은 조각도 버리지 않고 count 에 더한다.
+     주가 월요일에 바뀔 때 syncPieceWeek 이 count 를 그대로 이어 가므로 다음 주 조각(이월)이 된다. */
   p.count += 1;
   return 1;
 }
@@ -7489,10 +7495,15 @@ function renderSettlement(){
   const p = syncPieceWeek();
   const settled = !!p.settled;
   const cnt = Math.max(0, Math.floor(p.count || 0));
-  const shownCnt = (settled && typeof p.settledCount === 'number') ? p.settledCount : cnt;
+  const snapCnt = (typeof p.settledCount === 'number') ? p.settledCount : cnt;
   const kind = settled
-    ? ((p.settledTier && PIECE_REWARDS[p.settledTier] !== undefined) ? p.settledTier : pieceKindOf(shownCnt))
+    ? ((p.settledTier && PIECE_REWARDS[p.settledTier] !== undefined) ? p.settledTier : pieceKindOf(snapCnt))
     : pieceKindOf(cnt);
+  /* v3.9.0 보완 — 정산을 마친(settled) 뒤에 일요일 아침 루틴 등으로 더 받은 조각은 count 에 남아 다음 주로 이월된다.
+     · 1~3조각(none) 이월은 정산 때 count 를 비우지 않으므로 지금 count 가 이월 조각 수 그대로다.
+     · 볼 보상(4조각 이상)은 정산 때 count 가 0이 됐으므로, 그 뒤에 쌓인 count 가 다음 주로 더해지는 이월분이다. */
+  const afterCnt = settled ? Math.max(0, cnt - (kind === 'none' ? snapCnt : 0)) : 0;
+  const shownCnt = settled ? (kind === 'none' ? cnt : snapCnt) : cnt;
   const $ = id => document.getElementById(id);
   const range = $('stlRange');
   if(range) range.textContent = '토·일 10:30 ~ 20:00 · 일주일에 한 번' + (info.preview && !(info.day && info.inHours) ? ' · 미리보기' : '');
@@ -7571,7 +7582,9 @@ function renderSettlement(){
     else { fin.disabled = pending.length > 0; fin.textContent = '정산 완료'; }
   }
   if(noteEl){
-    if(settled) noteEl.innerHTML = '이번 주 정산을 마쳤어요.<br>다음 주 월요일부터 조각을 새로 모아요.';
+    if(settled) noteEl.innerHTML = afterCnt > 0
+      ? '이번 주 정산을 마쳤어요.<br>정산 뒤에 받은 ' + afterCnt + '조각은 다음 주 조각에 더해져요.'
+      : '이번 주 정산을 마쳤어요.<br>이제 받는 조각은 다음 주 조각에 더해져요.';
     else if(pending.length) noteEl.innerHTML = '남은 보상 ' + pending.length + '개를 먼저 받아 주세요.<br>정산을 마치면 이번 주 조각은 0이 돼요.';
     else if(kind === 'none') noteEl.innerHTML = '1~3조각은 보상이 없어요.<br>모은 조각은 다음 주로 그대로 이월돼요.';
     else noteEl.innerHTML = '정산을 마치면 이번 주 조각은 <b>0</b>이 돼요.<br>1~3조각 이월분 · 마스터볼 조각 · 강화 XP는 그대로 남아요.';
@@ -8168,7 +8181,8 @@ function migrate(s){
   if(typeof s.earlyMorningDay !== 'string') s.earlyMorningDay = null;
   /* v3.9.0 — 🧩 평일 조각 수집 → 주말 정산 데이 상태.
      state.piece = { week, count, settled, settledTier, settledCount, master, claim }
-     · 주(week)가 바뀌면 안 쓴 조각(count)은 그대로 이어 가고(이월·미정산) 정산 표시·받은 보상만 새로 시작한다. */
+     · 주(week)가 바뀌면 안 쓴 조각(count)은 그대로 이어 가고(이월·미정산) 정산 표시·받은 보상만 새로 시작한다.
+     · v3.9.0 보완 — 토·일 정산을 마친 뒤 일요일 아침 루틴으로 받은 조각도 count 에 더해져 다음 주 조각이 된다. */
   (function(){
     const p = (s.piece && typeof s.piece === 'object' && !Array.isArray(s.piece)) ? s.piece : {};
     const wk = weekEndKeyOf(new Date());
@@ -10774,8 +10788,11 @@ function doneSubHTML(key, res){
   if(res.late) return '시간이 늦어서 경험치는 다음에! 내일 다시 해 보자 😢';
   if(res.already) return '오늘 경험치는 이미 받았어요! 완료 확인만 챙겼어 🎉';
   if(res.piece){
-    return `🧩 몬스터볼 조각 +1 챙겼어요! (${state.piece.count}조각)`
-      + (state.settlePreview || settleOpen() ? ' 🎁 주말 정산 데이에서 볼로 바꿔요!' : ' 토·일 주말 정산 데이에 볼로 바꿔요!');
+    const pNow = state.piece || {};
+    return `🧩 몬스터볼 조각 +1 챙겼어요! (${pNow.count}조각)`
+      + (pNow.settled
+          ? ' 이번 주 정산은 끝났어요 · 다음 주 조각에 더해져요!'
+          : (state.settlePreview || settleOpen() ? ' 🎁 주말 정산 데이에서 볼로 바꿔요!' : ' 토·일 주말 정산 데이에 볼로 바꿔요!'));
   }
   if(res.xp){
     return `경험치 +${res.xp} 챙겼어요! 이제 자유 시간! 🎉`;
