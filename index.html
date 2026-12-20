@@ -9,8 +9,8 @@
        state.study.plan[d] 맨 앞 3칸으로 넣어 두어(마이그레이션 morningV1 뒤에는) 완료 카운트 · 남은 공부 개수 · 오늘의 공부 완료(트랜스포머 미니게임 해금)가
        기존 시트 항목과 똑같이 함께 셈해진다. 구글 시트에서 새 목록을 받아도(applySheetPlan) 기본 3종은 맨 앞에 다시 붙고 체크는 글자로 이어서 살린다.
      · 각 칸 오른쪽의 앱 아이콘(assets/app-news.png · app-hanja.png · app-math.png — 각 앱 저장소의 192px 아이콘 · <button class="sapp">)을 누르면
-       kidsnews / luka-hanja / 101010math 가 외부 창(target=_blank) 대신 루틴 앱 안 풀스크린 오버레이(#studyAppView — 상단 42px 바 '← 루틴으로' + 가운데 앱 이름, 아래 전체 높이 iframe)로 열린다.
-       같은 yuuunjk.github.io origin 이라 각 앱의 localStorage·시트 설정·기록이 그대로 이어지고, '← 루틴으로' 또는 Esc 로 닫으면 iframe.src='about:blank' 로 정리한다.
+       kidsnews / luka-hanja / 101010math 가 외부 창(target=_blank) 대신 루틴 앱 안 풀스크린 오버레이(#studyAppView — 상단 46px 바 '← [포켓몬볼] 루틴으로' 강조 버튼 + 가운데 앱 이름, 아래 전체 높이 iframe)로 열린다.
+       같은 yuuunjk.github.io origin 이라 각 앱의 localStorage·시트 설정·기록이 그대로 이어지고, '← [포켓몬볼] 루틴으로' 또는 Esc 로 닫으면 iframe.src='about:blank' 로 정리한다.
        아이콘 클릭은 stopPropagation + 행 클릭 제외로 체크가 바뀌지 않는다.
      · 보상은 따로 없다(12-18 신문 보상 제거 원칙) — 기본 3종 체크는 과일을 주지 않는다(studyFruitSync 가 앞 3칸을 건너뛴다). 모두 끝냈을 때의 기존
        🌟 스페셜 과일·축하 규칙은 그대로고, 기본 3종도 그 '모두'에 포함된다. 타이머·시작 목표 알약은 시트 항목에만 그대로 둔다.
@@ -3335,17 +3335,26 @@
   .appview{position:fixed;inset:0;z-index:100;display:none;flex-direction:column;background:#fffdf7;}
   .appview.show{display:flex;}
   .appview-bar{
-    flex:0 0 auto;height:42px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;
+    flex:0 0 auto;height:46px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;
     padding:0 8px;background:#fffdf7;border-bottom:1.5px solid #e6dccb;position:relative;z-index:1;
     box-shadow:0 1px 4px rgba(60,90,60,.08);
   }
+  /* v3.9.0 유지 — '← ⚪ 루틴으로' 버튼 강조(2026-12-21 사용자 요청): 선명한 다크 네이비 배경 + 흰 글자 + 작은 포켓몬볼 아이콘 + 볼륨감 그림자.
+     신문·한자·연산 화면 위에서도 단번에 눈에 띄게, 상단 바 높이는 46px(폰 44px)로 부담 없이 유지한다. */
   .appview-back{
-    justify-self:start;height:32px;padding:0 12px;border:2px solid #e6dccb;border-radius:999px;
-    background:#fff;color:var(--ink);font-weight:900;font-size:14px;line-height:1;white-space:nowrap;
-    cursor:pointer;box-shadow:0 2px 0 #e3d8c3;transition:transform .1s,box-shadow .1s;
+    justify-self:start;display:inline-flex;align-items:center;gap:6px;
+    height:36px;padding:0 15px 0 11px;border:2px solid #182740;border-radius:999px;
+    background:linear-gradient(180deg,#31508a 0%,#253759 100%);
+    color:#fff;font-weight:900;font-size:15px;line-height:1;letter-spacing:-.1px;white-space:nowrap;
+    cursor:pointer;box-shadow:0 3px 0 #16233c,0 4px 9px rgba(37,55,89,.28);
+    transition:transform .1s,box-shadow .1s,filter .15s;
   }
-  .appview-back:active{transform:scale(.96);box-shadow:0 1px 0 #e3d8c3;}
+  .appview-back:hover{filter:brightness(1.08);}
+  .appview-back:active{transform:translateY(2px) scale(.98);box-shadow:0 1px 0 #16233c,0 2px 4px rgba(37,55,89,.22);}
   .appview-back:focus-visible{outline:3px solid #7ecb5f;outline-offset:2px;}
+  .appview-back-arrow{display:inline-block;font-size:16px;font-weight:900;line-height:1;transform:translateY(-1px);}
+  .appview-back-ball{flex:0 0 auto;display:block;width:20px;height:20px;filter:drop-shadow(0 1px 1px rgba(10,20,40,.45));}
+  .appview-back-tx{display:inline-block;}
   .appview-title{
     min-width:0;text-align:center;font-weight:900;font-size:15px;color:var(--ink);
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
@@ -3353,8 +3362,11 @@
   .appview-spacer{width:1px;height:1px;}
   .appview-frame{flex:1 1 0;width:100%;height:100%;min-height:0;border:0;display:block;background:#fff;}
   @media (max-width:560px){
-    .appview-bar{height:40px;padding:0 6px;gap:6px;}
-    .appview-back{height:30px;padding:0 9px;font-size:12.5px;}
+    .appview-bar{height:44px;padding:0 6px;gap:6px;}
+    .appview-back{height:34px;padding:0 12px 0 9px;gap:5px;font-size:13.5px;
+      box-shadow:0 2.5px 0 #16233c,0 3px 7px rgba(37,55,89,.25);}
+    .appview-back-arrow{font-size:14.5px;}
+    .appview-back-ball{width:18px;height:18px;}
     .appview-title{font-size:13.5px;}
   }
   .srow.done .sapp{opacity:.72;}
@@ -6573,10 +6585,11 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
   </div>
 </div>
 
-<!-- v3.9.0 — 🌞 오늘의 공부 기본 3종 앱 뷰어: 아이콘을 누르면 외부 창 대신 루틴 앱 안 풀스크린 오버레이로 앱을 연다 -->
+<!-- v3.9.0 — 🌞 오늘의 공부 기본 3종 앱 뷰어: 아이콘을 누르면 외부 창 대신 루틴 앱 안 풀스크린 오버레이로 앱을 연다.
+     2026-12-21 사용자 요청 — 상단 바 왼쪽 '← [포켓몬볼] 루틴으로' 버튼을 다크 네이비 강조 버튼(흰 글자·포켓몬볼 SVG·볼륨감 그림자)으로 바꿔 눈에 잘 띄게. 바 높이 46px(폰 44px). -->
 <div class="appview" id="studyAppView" role="dialog" aria-modal="true" aria-labelledby="studyAppTitle" aria-hidden="true">
   <div class="appview-bar">
-    <button type="button" class="appview-back" id="studyAppBack" aria-label="앱을 닫고 루틴으로 돌아가기">← 루틴으로</button>
+    <button type="button" class="appview-back" id="studyAppBack" aria-label="앱을 닫고 루틴으로 돌아가기"><span class="appview-back-arrow" aria-hidden="true">←</span><svg class="appview-back-ball" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="#ffffff" stroke="#22252a" stroke-width="8"/><path d="M5 50 a45 45 0 0 1 90 0 z" fill="#ee3d3d" stroke="#22252a" stroke-width="8" stroke-linejoin="round"/><circle cx="50" cy="50" r="14" fill="#ffffff" stroke="#22252a" stroke-width="8"/><circle cx="50" cy="50" r="5.5" fill="#ececec" stroke="#22252a" stroke-width="5"/></svg><span class="appview-back-tx">루틴으로</span></button>
     <div class="appview-title" id="studyAppTitle"></div>
     <span class="appview-spacer" aria-hidden="true"></span>
   </div>
@@ -7280,7 +7293,7 @@ const BOOST_MAX = 8;                                          // ⚡ 강화 XP 8
     그리고 옆에 앱 아이콘 넣어놔서 그거 누르면 해당 앱이 열리도록 하는거지." · "텐텐텐 연산도 아침 공부 기본으로 넣어놔. 앱 연동하고."
    · 시트에 없어도 매일 맨 위에 고정으로 보이는 3칸 — state.study.plan[d] 의 맨 앞 3칸이 이 항목이다.
    · 아이콘은 각 앱 저장소의 192px 앱 아이콘을 assets/ 로 복사해 온 것(인라인 base64 아님 — 깨지지 않게 로컬 파일).
-   · 아이콘을 누르면 외부 창(target=_blank) 대신 루틴 앱 안 풀스크린 오버레이(#studyAppView)로 열린다 — 상단 42px 바(왼쪽 '← 루틴으로', 가운데 📰 오늘의 신문 / 漢 하늘천 따지 / 🔢 텐텐텐 연산) + 아래 전체 높이 iframe.
+   · 아이콘을 누르면 외부 창(target=_blank) 대신 루틴 앱 안 풀스크린 오버레이(#studyAppView)로 열린다 — 상단 46px 바(왼쪽 다크 네이비 강조 버튼 '← [포켓몬볼] 루틴으로', 가운데 📰 오늘의 신문 / 漢 하늘천 따지 / 🔢 텐텐텐 연산) + 아래 전체 높이 iframe.
      같은 yuuunjk.github.io origin 이라 각 앱의 localStorage·시트 설정·기록이 이어지고, '← 루틴으로' 또는 Esc 로 닫으면 iframe.src='about:blank' 로 정리한다(체크 상태는 그대로).
    · 체크는 일반 공부 칸과 같은 done[날짜][번호] 에 쌓여 완료 카운트·남은 개수·오늘의 공부 완료(미니게임 해금)에 함께 들어간다.
      다만 보상(과일·XP·조각)은 따로 주지 않는다 — studyFruitSync 가 앞 3칸을 건너뛴다. */
