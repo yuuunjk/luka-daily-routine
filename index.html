@@ -5448,7 +5448,7 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
             <li>🎁 <b>주말 정산 데이 — 토·일 10:30 ~ 20:00</b> (일주일에 한 번): 1~3조각은 다음 주로 이월 · <b>4~6 몬스터볼</b> 일반 1마리 직접 선택 · <b>7~8 수퍼볼</b> 희귀 1마리 랜덤 + 일반 1마리 직접 선택 · <b>9조각 이상 하이퍼볼</b> 희귀 1마리 직접 선택 + 일반 1마리 랜덤 + <b>마스터볼 조각 +1</b></li>
             <li>🔮 <b>마스터볼 조각 3개</b>가 모이면 주말 정산 데이에서 <b>[마스터볼 열기]</b> — 전설의 포켓몬을 확정으로 잡아요 (주간 랜덤 뽑기에는 전설이 나오지 않아요)</li>
             <li>⚡ <b>강화 XP 교환(8개 = 강화권 1장)</b>과 <b>포켓몬 강화</b>도 주말 정산 데이에만 열려요. 평일에는 숫자만 쌓여요</li>
-            <li>🗓️ 공휴일 모드는 아침 루틴(07:00~12:00) 하나로 <b>경험치 +100</b> — 아침 루틴을 시간 안에 마치면 <b>조각 +1</b> (일요일·공휴일 아침도 포함)</li>
+            <li>🗓️ 공휴일 모드는 아침 루틴(07:00~12:00) 하나예요 — 아침 루틴을 시간 안에 마치면 <b>조각 +1</b> (일요일·공휴일 아침도 포함)</li>
             <li>놓친 루틴은 쉬는 화면의 <b>[🕘 지난 모험 도전]</b>으로 마저 할 수 있어요 (부모님 확인)</li>
             <li>다음 루틴을 미리 하고 싶으면 쉬는 화면의 <b>[⏩ 다음 모험 미리 하기]</b>로 당겨서 할 수 있어요 (부모님 확인)</li>
             <li>오후 루틴을 끝내면 쉬는 화면의 파트너 말풍선 안에 <b>📚 오늘의 공부 N개 남았어!</b>가 나와요 — 누르면 공부 탭으로 바로 가요</li>
@@ -5675,7 +5675,7 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
       <img class="kart" id="adArt" alt="파트너 포켓몬"></div>
     <div class="kname"><span id="adIcon" aria-hidden="true">⚡</span><b id="adName">피카츄</b><i>파트너</i></div>
     <p class="ktx" id="adTitle">아침 루틴 모두 다 끝냈어?</p>
-    <p class="ksub" id="adSub">다 끝냈으면 경험치 +50 을 받아요!</p>
+    <p class="ksub" id="adSub">다 끝냈으면 확인을 눌러요!</p>
     <div class="kb">
       <button class="kbtn no" id="adNo" type="button">↩ 아니, 실수로 눌렀어</button>
       <button class="kbtn yes" id="adYes" type="button">✨ 응, 다 끝냈어!</button>
@@ -5690,7 +5690,7 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
       <img class="kart" id="dnArt" alt="파트너 포켓몬"></div>
     <div class="kname"><span id="dnIcon" aria-hidden="true">⚡</span><b id="dnName">피카츄</b><i>파트너</i></div>
     <p class="ktx" id="dnTitle">아침 루틴 완료!</p>
-    <p class="ksub" id="dnSub">경험치 +50 챙겼어요!</p>
+    <p class="ksub" id="dnSub">다 끝냈어! 이제 자유 시간이야 🎉</p>
     <div class="kb one"><button class="kbtn yes" id="dnOk" type="button">좋아!</button></div>
   </div>
 </div>
@@ -10653,14 +10653,49 @@ function askTitle(key){
        : key === 'after'   ? '오후 루틴 모두 다 끝냈어?'
        :                     '잘 준비 7가지 모두 다 끝냈어?';
 }
+/* v3.9.0 — 완료 확인 팝업의 안내 한 줄은 그 순간 '응' 을 눌렀을 때 실제로 받는 것과 같아야 한다.
+   · 아침·오후 루틴 → 몬스터볼 퍼즐 조각 +1 (이번 주 정산을 마쳤으면 다음 주 조각에 더해진다)
+   · 시간이 지났거나 · 오늘 이미 받았거나 · 토·일 오후처럼 조각을 주지 않을 때 → 받는 것이 없으니 담백하게 확인만
+   · 잘 준비 → 🌟 스페셜 과일 +1 · ⚡ 강화 XP (21:40 전 완료 +2칸 · 21:41 이후 +1칸 · 오늘 이미 받았으면 없음)
+   판정은 checkAllComplete · awardPiece · syncNightReward 와 같은 함수·조건을 그대로 쓴다. */
+function askPiecePreview(key, at){
+  const d = day();
+  const slot = key === 'morning' ? 'morning' : 'after';
+  const now = (typeof at === 'number') ? at : nowMinutes();
+  const reclaim = !!(d.reclaim && d.reclaim[slot]);
+  const pastOpen = pastKey === key;                       /* 🕘 지난 모험 도전으로 연 루틴은 마감 시간을 건너뛴다 */
+  if(key === 'morning' && now > DEPART && !reclaim && !pastOpen) return { piece:false };   /* 마감 뒤 아침 (checkAllComplete 의 late) */
+  if(d.rewarded && d.rewarded[slot]) return { piece:false };        /* 모드를 바꿔도 오늘 이미 받은 보상은 다시 주지 않는다 */
+  if(pieceAwardOf(d)[key]) return { piece:false };
+  if(!pieceDayAllows(key)) return { piece:false };                 /* 토·일 오후 등 조각을 주지 않는 날 */
+  if(!pieceOnTime(key, now, reclaim, pastOpen)) return { piece:false };   /* 오후 루틴 마감 뒤 */
+  const p = syncPieceWeek();
+  return { piece:true, settled: !!p.settled };
+}
+/* 🌙 잘 준비 완료 확인 — syncNightReward · syncNightFruit 가 실제로 주는 것 미리 계산
+   · 보너스 +1칸: 21:40 전에 오늘 처음 완료 (state.study.nightDates 에 오늘을 넣는다)
+   · 기본 +1칸 + 🌟 스페셜 과일 +1: 오늘 스페셜 과일을 아직 받지 않았을 때 (day().nightFruit === 'none') */
+function askNightPreview(at){
+  const m = (typeof at === 'number') ? at : nowMinutes();
+  const bonus = (m < NIGHT_BED && !isNightCounted()) ? 1 : 0;
+  const base = nightFruitState() === 'none' ? 1 : 0;
+  return { fruit: base, xp: bonus + base };
+}
 function askSub(key){
-  if(key === 'morning'){
-    return (modeId === 'holiday') ? '다 끝냈으면 경험치 +100 · 포켓몬 포획!'
-                                  : '다 끝냈으면 경험치 +50 을 받아요!';
+  const at = (pendingDone && typeof pendingDone.at === 'number') ? pendingDone.at : nowMinutes();
+  if(key === 'morning' || key === 'after'){
+    const pv = askPiecePreview(key, at);
+    if(!pv.piece) return '다 끝냈으면 확인을 눌러요!';
+    return pv.settled ? '이번 주 정산은 끝나서, 다음 주 조각 +1에 더해져요!'
+                      : '다 끝냈으면 몬스터볼 퍼즐 조각 +1을 받아요!';
   }
-  if(key === 'after') return '다 끝냈으면 경험치 +50 · 도감 등록!';
-  return nowMinutes() < NIGHT_BED ? '다 끝냈으면 🌟 스페셜 과일 +1 · ⚡ 강화 XP +2칸!'
-                                  : '다 끝냈으면 🌟 스페셜 과일 +1 · ⚡ 강화 XP +1칸!';
+  /* 🌙 잘 준비 — syncNightReward · syncNightFruit 의 실제 지급 기준 */
+  const nv = askNightPreview(at);
+  if(!nv.fruit && !nv.xp) return '다 끝냈으면 확인을 눌러요!';
+  const parts = [];
+  if(nv.fruit) parts.push('🌟 스페셜 과일 +1');
+  if(nv.xp) parts.push('⚡ 강화 XP +' + nv.xp + '칸');
+  return '다 끝냈으면 ' + parts.join(' · ') + '!';
 }
 function askYesText(key){ return key === 'night' ? '🌙 응, 다 끝냈어!' : '✨ 응, 다 끝냈어!'; }
 /* 밤 10시 전(21:41 연장 도전 포함)에 잘 준비를 마쳤을 때의 보상 한 줄 */
@@ -10784,9 +10819,17 @@ function dnClose(){
 }
 function doneSubHTML(key, res){
   res = res || {};
-  if(key === 'night') return nightRewardLine(res && res.at);
-  if(res.late) return '시간이 늦어서 경험치는 다음에! 내일 다시 해 보자 😢';
-  if(res.already) return '오늘 경험치는 이미 받았어요! 완료 확인만 챙겼어 🎉';
+  if(key === 'night'){
+    /* finishRoutine 이 syncNightReward 전에 계산해 둔 nightFruit · nightXp (실제 지급) */
+    if(!res.nightFruit && !res.nightXp) return '오늘 보상은 이미 받았어요! 완료 확인만 챙겼어 🎉';
+    const parts = [];
+    if(res.nightFruit) parts.push('🌟 스페셜 과일 +1');
+    if(res.nightXp) parts.push('⚡ 강화 XP +' + res.nightXp + '칸');
+    const m = (typeof res.at === 'number') ? res.at : nowMinutes();
+    return (m >= NIGHT_BED ? '연장 도전 성공! ' : '') + parts.join(' · ') + ' 챙겼어요!';
+  }
+  if(res.late) return '시간이 지나서 오늘은 몬스터볼 조각을 못 받았어! 내일 다시 해 보자 😢';
+  if(res.already) return '오늘 보상은 이미 받았어요! 완료 확인만 챙겼어 🎉';
   if(res.piece){
     const pNow = state.piece || {};
     return `🧩 몬스터볼 조각 +1 챙겼어요! (${pNow.count}조각)`
@@ -10794,10 +10837,7 @@ function doneSubHTML(key, res){
           ? ' 이번 주 정산은 끝났어요 · 다음 주 조각에 더해져요!'
           : (state.settlePreview || settleOpen() ? ' 🎁 주말 정산 데이에서 볼로 바꿔요!' : ' 토·일 주말 정산 데이에 볼로 바꿔요!'));
   }
-  if(res.xp){
-    return `경험치 +${res.xp} 챙겼어요! 이제 자유 시간! 🎉`;
-  }
-  return '완료 확인! 이제 자유 시간이야 🎉';
+  return '다 끝냈어! 이제 자유 시간이야 🎉';
 }
 /* v71 — 축하 카드가 뜰 수 있는지 (카드가 없으면 예전처럼 토스트로 알린다) */
 function doneCardReady(){
@@ -10839,8 +10879,9 @@ function finishRoutine(key, opts){
   const res = checkAllComplete(key, { card, at, tm: !!(opts && opts.tm) });
   if(key === 'night'){
     if(!silent && complete) stopPikachuSfx();          // v82 — nightSoftSound 와 겹치지 않게
+    const nv = askNightPreview(at);                    /* syncNightReward 전에 오늘 실제로 받는 것(스페셜 과일 · 강화 XP)을 계산 */
     syncNightReward({ card, at });
-    if(!silent){ raiseDoneCard('night', { night:true, at }); }
+    if(!silent){ raiseDoneCard('night', { night:true, at, nightFruit:nv.fruit, nightXp:nv.xp }); }
     /* v104 — 🌙 잘 준비까지 모두 마쳤으면 오늘 기록을 드라이브에 한 번 덮어쓴다(5분 타이머 대신) */
     if(complete) try{ driveBackupAfterDone(); }catch(e){}
     return res;
@@ -10875,15 +10916,15 @@ function checkAllComplete(keyArg, opts){
      v3.11.0-r2 — 오늘 원격 타임머신(opts.tm)으로 연 루틴도 같은 이유로 마감 판정을 건너뛴다.
      일반 경로의 마감 규칙과 하루 1회 지급(d.rewarded)·체크 해제 회수(d.reclaim)는 그대로 둔다. */
   const pastOpen = pastKey === key || !!(opts && opts.tm);
-  if(key === 'morning' && now > DEPART && !reclaim && !pastOpen){       /* 마감 시간을 넘기면 경험치는 없다 */
+  if(key === 'morning' && now > DEPART && !reclaim && !pastOpen){       /* 마감 시간을 넘기면 조각은 없다 */
     save(); renderProgress();
-    if(!card) toast('시간이 지나서 경험치는 아쉬워요 😢 내일 다시!');
+    if(!card) toast('시간이 지나서 오늘은 몬스터볼 조각을 못 받았어요 😢 내일 다시!');
     sad();      /* v82 — v80 이전 그대로: 마감이 지난 완료는 안타까운 톤 */
     return { late:true };
   }
   if(d.rewarded[slot]){                        /* 모드를 바꿔도 같은 보상을 두 번 받지 않는다 */
     save(); renderProgress(); renderTasks();
-    if(!card) toast(`🎉 ${R.stripLabel} 완료! 오늘 경험치는 이미 받았어요`);
+    if(!card) toast(`🎉 ${R.stripLabel} 완료! 오늘 보상은 이미 받았어요`);
     confetti();
     return { already:true };
   }
@@ -10897,7 +10938,7 @@ function checkAllComplete(keyArg, opts){
   save(); renderWild(); renderProgress(); renderTasks(); renderPieceUI(false);
   if(!card) toast(gotPiece
     ? `🎉 ${R.stripLabel} 완료! 몬스터볼 조각 +1 (${state.piece.count}조각)`
-    : `🎉 ${R.stripLabel} 완료! 경험치 +${xp}!`);
+    : `🎉 ${R.stripLabel} 완료!`);
   /* v82 — 루틴을 모두 끝낸 순간은 v80 이전의 완료 음원(차임 · 미션 MP3)이 맡는다.
      항목 체크 때 울린 피카츄가 남아 있으면 멈춰 두 소리가 겹치지 않게 한다. */
   stopPikachuSfx(); unlockAudio(); playMissionSfx(chime); confetti();
@@ -12721,7 +12762,7 @@ function renderDexBatch(grid, from){
     const empty = grid.querySelector('[data-dex-empty]');
     if(empty && !list.length){
       empty.style.display = '';
-      empty.textContent = dexQuery.trim() ? `'${dexQuery.trim()}' 이름의 포켓몬을 찾지 못했어요` : '여기는 아직 비어 있어요! 경험치를 모아 포켓몬을 잡아 봐요 🔍';
+      empty.textContent = dexQuery.trim() ? `'${dexQuery.trim()}' 이름의 포켓몬을 찾지 못했어요` : '여기는 아직 비어 있어요! 주말 정산 데이에서 포켓몬을 잡아 봐요 🔍';
     }
   }
   dexBatchStop = null;
