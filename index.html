@@ -4,6 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>LUKA DAILY ROUTINE</title>
+<!-- v3.9.0 유지 — ⏰ 원격 마감 연장 · 돌아가는 시각 · 오늘 모드 (2026-12-26 · 부모용 routine-check 2안 원격 패널)
+     · routine-check 가 타임머신·보상과 같은 예약 날짜 파일(2099-12-31)의 state.ctl 에 명령을 남긴다.
+         ctl = { at, cmds:[ { id, ts, at, targetDate:'YYYY-MM-DD', kind, ... } ] }
+         kind:'ext'   { routine:'morning'|'after'|'night', minutes }  → 오늘 그 루틴 마감 +분 (루틴당 최대 +120분)
+         kind:'clock' { hhmm:'16:00' } · hhmm:'' 이면 실제 시각으로      → 오늘만 이 시각 기준으로 (루틴 시작·마감 판정도)
+         kind:'mode'  { mode:'school'|'afterschool'|'holiday'|'vacation' } → 오늘 모드 전환 (그날 하루만)
+     · 적용한 id 는 localStorage(lukaRemoteCtl.seen.v1)에 기억해 같은 명령을 두 번 적용하지 않고,
+       targetDate 가 오늘(기기 날짜)과 다르면 무시한다. 연장·시계는 오늘 하루만 — 날짜가 바뀌면 저절로 풀린다.
+     · 적용 뒤 확인 파일(2099-12-30)의 state.ctl 에 적용한 id 를 적는다 → 부모 앱이 [반영됨]을 확인한다.
+     · APP_VERSION v3.9.0 유지(기존 기능 확장 수준 · 보수적 버전 원칙) · sw.js 없음. -->
 <!-- v3.9.0 유지 — 🌞 오늘의 공부 기본 3종(오늘의 신문 · 오늘의 한자 · 텐텐텐 연산) + 앱 아이콘 바로가기 (2026-12-21 사용자 요청)
      · 오늘의 공부 맨 위에 매일 고정으로 🌞 오늘의 신문 · 🌞 오늘의 한자 · 🌞 텐텐텐 연산 세 칸이 늘 보인다 — 시트에 없어도 나온다.
        state.study.plan[d] 맨 앞 3칸으로 넣어 두어(마이그레이션 morningV1 뒤에는) 완료 카운트 · 남은 공부 개수 · 오늘의 공부 완료(트랜스포머 미니게임 해금)가
@@ -6617,6 +6627,60 @@ let TOTAL_MIN = DEPART - WAKE;
    등교 오후루틴은 **수요일에만** 16:00~18:00 로 짧아지므로 모드 표(ROUTINES)를 만들 때도 오늘 요일(getNow)을 본다
    → buildRoutineTable() 첫 호출보다 먼저 선언해 둔다. todayKey() 도 초기 로드에서 이 값을 쓴다(v99). */
 let simOffsetMs = 0;
+/* ===== v3.9.0 유지 — ⏰ 원격 제어(부모용 routine-check → 태블릿 · 2026-12-26) =====
+   · 오늘 하루만 남는 원격 제어 상태(localStorage lukaRemoteCtl.v1):
+       { day:'YYYY-MM-DD', ext:{ morning, after, night }, clock:{ hhmm, offsetMs, at } | null }
+   · rctlExt(key) 는 오늘 날짜일 때만 연장 분을 돌려준다 — 날짜가 바뀌면 rctlCheckDay 가 자동으로 비운다.
+   · 잘 준비 마감은 NIGHT_BED(21:40)·NIGHT_END(22:00) 둘 다 연장 분만큼 뒤로 밀린다. */
+const RCTL_KEY = 'lukaRemoteCtl.v1';
+const RCTL_SEEN_KEY = 'lukaRemoteCtl.seen.v1';
+const RCTL_SEEN_MAX = 100;
+const RCTL_EXT_MAX = 120;                 // 루틴 하나에 오늘 더할 수 있는 최대 분
+let rctl = { day:'', ext:{ morning:0, after:0, night:0 }, clock:null };
+let rtmCtlLast = [];                      // 마지막으로 읽은 ctl 명령 (타임머신 신호를 지울 때 함께 살려 둔다)
+function rctlPad2(n){ return n < 10 ? '0' + n : '' + n; }
+function rctlRealDay(){ const d = new Date(); return d.getFullYear() + '-' + rctlPad2(d.getMonth()+1) + '-' + rctlPad2(d.getDate()); }
+function rctlBlank(){ return { day:'', ext:{ morning:0, after:0, night:0 }, clock:null }; }
+function rctlLoad(){
+  let o = null;
+  try{ o = JSON.parse(localStorage.getItem(RCTL_KEY) || 'null'); }catch(e){ o = null; }
+  rctl = rctlBlank();
+  if(!o || typeof o !== 'object') return;
+  rctl.day = String(o.day || '');
+  ['morning','after','night'].forEach(k => {
+    const n = Math.trunc(Number(o.ext && o.ext[k]));
+    rctl.ext[k] = (isFinite(n) && n > 0) ? Math.min(RCTL_EXT_MAX, n) : 0;
+  });
+  const c = o.clock;
+  if(c && typeof c === 'object' && isFinite(Number(c.offsetMs))){
+    rctl.clock = { hhmm: String(c.hhmm || ''), offsetMs: Number(c.offsetMs), at: Number(c.at) || 0 };
+  }
+  if(rctl.day !== rctlRealDay()) rctl = rctlBlank();     // 날짜가 바뀌면 어제 것은 저절로 버린다
+}
+function rctlSave(){ try{ localStorage.setItem(RCTL_KEY, JSON.stringify(rctl)); }catch(e){} }
+function rctlReset(){ rctl = rctlBlank(); simOffsetMs = 0; rctlSave(); }
+/* 날짜가 바뀌면 자동 만료 — tick(250ms) 에서 확인 */
+function rctlCheckDay(){
+  if(rctl.day && rctl.day !== rctlRealDay()){
+    rctlReset();
+    buildRoutineTable();
+    curRKey = null;
+    return true;
+  }
+  return false;
+}
+function rctlExt(key){ return (rctl.day === rctlRealDay() && rctl.ext[key] > 0) ? rctl.ext[key] : 0; }
+function nightBedNow(){ return NIGHT_BED + rctlExt('night'); }
+function nightEndNow(){ return NIGHT_END + rctlExt('night'); }
+/* 분(0~1439+) → '오전 8:45' / '오후 7:30' (마감 연장 뒤 안내 문구용) */
+function rctlClockKo(min){
+  const m = ((Math.round(min) % 1440) + 1440) % 1440;
+  const h = Math.floor(m / 60), mm = m % 60;
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return (h < 12 ? '오전 ' : '오후 ') + h12 + ':' + rctlPad2(mm);
+}
+rctlLoad();
+if(rctl.clock) simOffsetMs = rctl.clock.offsetMs;      // 오늘만 유지되는 '돌아가는 시각'을 이어서 쓴다
 /* v3.8.0 — 앱 버전. 부모 설정(⚙️ 설정 > 💾 데이터·앱)의 📱 앱 버전 배지도 이 값으로 채운다.
    (2026-12-09 보수적 버전 정리로 표시 버전만 v3.12.0 → v3.8.0, 기능·화면은 v3.12.0 그대로) */
 const APP_VERSION = 'v3.9.0';
@@ -6750,14 +6814,23 @@ let ROUTINES = {};
 
 function buildRoutineTable(){
   const M = MODE_DEFS[modeId] || MODE_DEFS.school;
-  WAKE = M.wake; DEPART = M.deadline; TOTAL_MIN = Math.max(1, DEPART - WAKE);
+  /* v3.9.0 유지 — 원격 마감 연장(rctl): 오늘 그 루틴에 연장 분이 있으면 마감(DEPART·morningEnd·after.to)을 밀어 둔다 */
+  const extM = rctlExt('morning'), extA = rctlExt('after');
+  WAKE = M.wake; DEPART = M.deadline + extM; TOTAL_MIN = Math.max(1, DEPART - WAKE);
   /* v102 — 등교 오후루틴만 요일에 따라 달라진다(월·화·목·금 16:00~19:00 7칸 · 수 16:00~18:00 6칸).
      다른 모드는 MODE_DEFS 값 그대로라 방과후·공휴일·방학은 영향이 없다. */
-  const AT = modeAfterTasks(M), ATO = modeAfterTo(M);
+  const AT = modeAfterTasks(M);
+  const ATO = modeAfterTo(M) ? (modeAfterTo(M) + extA) : ((M.afterTasks && extA > 0) ? (21*60 + extA) : 0);
+  const depMorning = extM > 0
+    ? ((M.id === 'holiday' || M.id === 'vacation') ? '완료 ' : (M.id === 'afterschool' ? '방과후 출발 ' : '출발 ')) + rctlClockKo(DEPART) + ' (+' + extM + '분)'
+    : M.deadlineLabel;
+  const depAfter = extA > 0
+    ? (M.afterTasks ? rctlClockKo(M.afterFrom || 16*60) + ' ~ ' + rctlClockKo(ATO) : null)
+    : null;
   ROUTINES = {
     morning: {
       key:'morning', emoji:M.emoji, stripLabel:M.stripLabel,
-      depart:M.deadlineLabel, deadlineTip:M.deadlineTip, countdown:M.countdown,
+      depart:depMorning, deadlineTip:M.deadlineTip, countdown:M.countdown,
       alertToast:M.alertToast,
       tasks: M.tasks, xp: M.xp,
     },
@@ -6766,7 +6839,7 @@ function buildRoutineTable(){
        '⚡ 강화 XP'는 여기가 아니라 오늘의 공부 탭에만 있다. */
     after: (M.afterTasks && AT) ? {
       key:'after', emoji:'🎒', stripLabel:M.afterLabel || 'LUKA의 하교 루틴',
-      depart:(M.id === 'school' ? schoolPmDepart() : (M.afterDepart || '')),
+      depart:(depAfter != null ? depAfter : (M.id === 'school' ? schoolPmDepart() : (M.afterDepart || ''))),
       tasks: AT, xp: M.afterXp || 0,
       from:M.afterFrom || 16*60, to: ATO || 0,
     } : null,
@@ -6809,22 +6882,22 @@ function routineKeyAt(min){
      (체크된 카드 포함 — 모드 상관없이). 실시간에서는 예전 그대로 다 끝낸 루틴 자리에 휴식 화면이 뜬다. */
   const keepDone = previewOn();
   if(m < M.wake && !earlyMorningOn()) return 'rest';                 // v66 — 기상 전(새벽 휴식)
-  const morningEnd = (M.morningEnd != null) ? M.morningEnd : 16*60;
+  const morningEnd = ((M.morningEnd != null) ? M.morningEnd : 16*60) + rctlExt('morning');   // v3.9.0 유지 — 원격 마감 연장 반영
   /* v98 — ☀️ '지금부터 아침 루틴 시작'(state.earlyMorningDay)은 **오늘 하루 유지되는 아침 루틴 열기**다.
      · 기상 전은 물론, 방과후 모드처럼 아침 마감(08:45)을 지난 뒤에도 부모가 아침 루틴을 다시 열 수 있다
        (예전에는 08:45 를 지나면 아침 카드가 다시 열리지 않았다).
      · 아침 칸을 다 채웠거나(morningAllDone) 다음 루틴 시간(오후 루틴 시작)·밤 9시가 되면 아래 규칙대로 돌아간다. */
   if(earlyMorningOn() && !morningAllDone() && m < NIGHT_START){
     const aF = (M.afterTasks && M.afterFrom) ? M.afterFrom : 0;
-    const aT = (M.afterTasks && modeAfterTo(M)) ? modeAfterTo(M) : 0;
+    const aT = (M.afterTasks && modeAfterTo(M)) ? (modeAfterTo(M) + rctlExt('after')) : 0;
     if(!(aF && aT && m >= aF && m < aT)) return 'morning';           // 오후 루틴 시간대만 양보한다
   }
   if(m < morningEnd) return (morningAllDone() && !keepDone) ? 'rest' : 'morning';   // v69 — 아침을 다 끝냈으면 자유 시간 · v99 미리보기는 그대로
-  if(m >= NIGHT_END) return 'rest';                                  // v69 — 밤 10시부터 취침 후 휴식 화면
+  if(m >= nightEndNow()) return 'rest';                              // v69 — 밤 10시부터 취침 후 휴식 화면 (원격 연장 만큼 뒤로)
   if(m >= NIGHT_START) return (nightAllDone() && !keepDone) ? 'rest' : 'night';     // 취침 완료 뒤·연장 도전(21:41~21:59) · v99
   if(M.afterTasks){
     const from = M.afterFrom || 16*60;
-    const to = modeAfterTo(M) || 21*60;             // v66-3 — 오후 루틴이 끝나는 시각 (v102 등교: 19:00 · 수요일 18:00)
+    const to = (modeAfterTo(M) || 21*60) + rctlExt('after');   // v66-3 — 오후 루틴이 끝나는 시각 (v102 등교: 19:00) + 원격 연장
     if(m < from) return 'rest';                     // 오후 루틴 시작 전 — 자유 시간
     if(m < to) return (afterAllDone() && !keepDone) ? 'rest' : 'after';   // v69 — 오후를 끝냈으면 자유 시간 · v99 미리보기는 그대로
     return 'rest';                                  // 오후 루틴이 끝나면 취침 전까지 자유 시간
@@ -9023,12 +9096,13 @@ function renderProgress(){
   }else if(key === 'night'){
     label = '잘 준비 마치기까지';
     pct = total ? done / total * 100 : 0;
-    const left = NIGHT_BED - now;
+    const nBed = nightBedNow(), nEnd = nightEndNow();        /* v3.9.0 유지 — 원격 마감 연장 반영 */
+    const left = nBed - now;
     if(left > 0) text = `${Math.ceil(left)}분 남았어요!`;
-    else if(now < NIGHT_END){
+    else if(now < nEnd){
       /* v69 — 21:41~21:59 연장 도전 구간: 밤 10시까지 마저 채우면 강화 XP +1칸 */
-      label = '연장 도전 중 · 밤 10시까지';
-      text = `${Math.ceil(NIGHT_END - now)}분 남았어요!`;
+      label = (nEnd > NIGHT_END ? '연장 도전 중 · ' + restClockText(nEnd) + '까지' : '연장 도전 중 · 밤 10시까지');
+      text = `${Math.ceil(nEnd - now)}분 남았어요!`;
     }
     else{ text = '잘자요~ 안녕주💜'; alert = true; label = ''; }
   }else{                              // v66 — 비루틴 시간대(기상 전 · 낮 대기 · 취침 완료 뒤) — 파트너 휴식 화면
@@ -9071,7 +9145,7 @@ function renderProgress(){
   const dl = document.getElementById('departLabel');
   const dep = depFix != null ? depFix
             : key === 'after' ? (R.depart || '')     // 하교 루틴은 제한시간 없음 · 방과후 정리는 10:20~14:00
-            : key === 'night' ? (now >= NIGHT_BED && now < NIGHT_END ? '연장 도전 · 밤 10시까지' : '잘 준비 목표 오후 9:40')
+            : key === 'night' ? (now >= nightBedNow() && now < nightEndNow() ? '연장 도전 · 밤 10시까지' : (rctlExt('night') > 0 ? '잘 준비 목표 ' + restClockText(nightBedNow()) : '잘 준비 목표 오후 9:40'))
             : R.depart;
   if(dl && dl.textContent !== dep) dl.textContent = dep;
   renderMealBar();                    // v91 — 🍚 아침 식사 보너스 칩은 아침 루틴 화면에서만
@@ -9103,7 +9177,7 @@ function checkNightStart(now){
   }
   if(d.nightStarted) return;
   d.nightStarted = true; save();
-  if(now >= NIGHT_BED) return;         // 잘 준비 마감(21:40)이 이미 지났으면 시작음은 생략
+  if(now >= nightBedNow()) return;     // 잘 준비 마감(21:40)이 이미 지났으면 시작음은 생략 (원격 연장 반영)
   if(nightAllDone() || aheadKey === 'night') return;   // v79 — 이미 잘 준비 화면이거나 미리 끝냈으면 알리지 않는다
   /* v71 — D1: 바로 뒤 checkNightAsk 가 파트너 팝업을 띄울 상황이면 차임·토스트를 양보한다.
      팝업은 원래 '소리 없이 조용히' 뜨는 설계라, 둘이 0.25초 안에 겹치면 시끄럽고 같은 말이 두 번 된다.
@@ -9133,7 +9207,7 @@ function nqRec(){
 }
 function nqEl(id){ return document.getElementById(id); }
 function nqShown(){ const ov = nqEl('nightAsk'); return !!(ov && ov.classList.contains('show')); }
-function nqWindow(now){ return now >= NIGHT_START && now < NIGHT_BED; }
+function nqWindow(now){ return now >= NIGHT_START && now < nightBedNow(); }
 /* 다른 창(파트너·도감·포켓몬·배틀·비밀번호)이 떠 있으면 양보한다 */
 function nqOverlayBusy(){
   /* v100 — schedPop 도 함께 본다(팝업은 한 번에 하나) */
@@ -9291,7 +9365,7 @@ function wbHHMM(min){
 function wbWindow(now){
   const M = MODE_DEFS[modeId] || MODE_DEFS.school;
   if(now == null) now = nowMinutes();
-  if(now >= M.deadline) return false;              // 출발(마감) 시각부터는 띄우지 않는다
+  if(now >= M.deadline + rctlExt('morning')) return false;   // 출발(마감) 시각부터는 띄우지 않는다 (원격 연장 반영)
   return now >= M.wake || earlyMorningOn();
 }
 /* 다른 창(파트너·도감·포획·배틀·비밀번호·확인·축하·9시)이 떠 있으면 양보한다 */
@@ -10192,7 +10266,7 @@ function restPlan(partnerName){
   /* v97-3 — 잘 준비를 밥 9시 전에 '미리 하기'로 끝낸 날도 4번 밤 화면(푹 자고 내일 아쥈 안내)으로 넘긴다.
      · 잘 준비 완료 → 21:00 을 기다리지 않고 바로 밤 휴식 화면
      · 밤 10시(22:00) 이후 → 잘 준비를 못 끝냈어도 밤 휴식 화면 */
-  const nightRest = now >= wake && (nightAllDone() || now >= NIGHT_END);
+  const nightRest = now >= wake && (nightAllDone() || now >= nightEndNow());
   if(nightRest){                                             // ── 취침(잘 준비) 완료 뒤 / 밤 10시 이후 ──
     band = 'night';
     nextMin = wake + 1440;
@@ -10291,7 +10365,7 @@ function aheadChipHTML(band){
      (nowMinutes 는 초까지 섮인 소수라, 분 단위로 내려 22:00:59 까지는 보이게 둔다.) */
 function restGiveOpen(band){
   if(band !== 'night') return false;
-  return Math.floor(nowMinutes()) <= 22 * 60;
+  return Math.floor(nowMinutes()) <= nightEndNow();
 }
 function restGiveHTML(band){
   if(!restGiveOpen(band)) return '';
@@ -10874,7 +10948,7 @@ function askPiecePreview(key, at){
    · 기본 +1칸 + 🌟 스페셜 과일 +1: 오늘 스페셜 과일을 아직 받지 않았을 때 (day().nightFruit === 'none') */
 function askNightPreview(at){
   const m = (typeof at === 'number') ? at : nowMinutes();
-  const bonus = (m < NIGHT_BED && !isNightCounted()) ? 1 : 0;
+  const bonus = (m < nightBedNow() && !isNightCounted()) ? 1 : 0;
   const base = nightFruitState() === 'none' ? 1 : 0;
   return { fruit: base, xp: bonus + base };
 }
@@ -10898,7 +10972,7 @@ function askYesText(key){ return key === 'night' ? '🌙 응, 다 끝냈어!' : 
 /* 밤 10시 전(21:41 연장 도전 포함)에 잘 준비를 마쳤을 때의 보상 한 줄 */
 function nightRewardLine(at){
   const m = (typeof at === 'number') ? at : nowMinutes();   /* v74 — 팝업을 연 시각이 오면 그 시각으로 */
-  return m < NIGHT_BED
+  return m < nightBedNow()
     ? '🌟 스페셜 과일 +1 · ⚡ 강화 XP +2칸 챙겼어요!'
     : '연장 도전 성공! 🌟 스페셜 과일 +1 · ⚡ 강화 XP +1칸 챙겼어요!';
 }
@@ -11023,7 +11097,7 @@ function doneSubHTML(key, res){
     if(res.nightFruit) parts.push('🌟 스페셜 과일 +1');
     if(res.nightXp) parts.push('⚡ 강화 XP +' + res.nightXp + '칸');
     const m = (typeof res.at === 'number') ? res.at : nowMinutes();
-    return (m >= NIGHT_BED ? '연장 도전 성공! ' : '') + parts.join(' · ') + ' 챙겼어요!';
+    return (m >= nightBedNow() ? '연장 도전 성공! ' : '') + parts.join(' · ') + ' 챙겼어요!';
   }
   if(res.late) return '시간이 지나서 오늘은 몬스터볼 조각을 못 받았어! 내일 다시 해 보자 😢';
   if(res.already) return '오늘 보상은 이미 받았어요! 완료 확인만 챙겼어 🎉';
@@ -13398,7 +13472,7 @@ function syncNightReward(opts){
   const all = nightAllDone();
   const counted = isNightCounted();
   if(all && !counted){
-    if(((at == null) ? nowMinutes() : at) < NIGHT_BED){   // 9:40 전 완료 → 강화권 5번 세기에 +1
+    if(((at == null) ? nowMinutes() : at) < nightBedNow()){   // 9:40 전 완료 → 강화권 5번 세기에 +1 (원격 연장 반영)
       state.study.nightDates.push(k);
       incrementSelfProgress('night', { quiet: card });   // v71 — 카드가 뜨면 별 진행 토스트는 양보
     }else if(!d.nightLateDone){             // v69 — 21:41~21:59 '연장 도전' 구간 완료: 컨페티 없이 조용히
@@ -15042,7 +15116,7 @@ function renderEarlyState(){
   const p = n => (n < 10 ? '0' : '') + n;
   const m = nowMinutes();
   const hh = `${p(Math.floor(m / 60))}:${p(Math.floor(m % 60))}`;
-  const mEnd = (M.morningEnd != null) ? M.morningEnd : 16*60;
+  const mEnd = ((M.morningEnd != null) ? M.morningEnd : 16*60) + rctlExt('morning');
   /* v3.7.0 — 버튼 밑 설명은 한 줄로 (원래 안내는 머리 주석에 그대로 남겨 둔다) */
   if(morningAllDone()){
     el.textContent = '오늘 아침 루틴은 이미 다 마쳤어요 — 내일 다시 열려요.';
@@ -15777,6 +15851,8 @@ document.getElementById('missionReset').addEventListener('click', resetMissionIt
 /* 시간 미리보기 — 'HH:MM' 또는 'HH:MM:SS', 'real' 이면 실제 시간으로.
    부모 패널 버튼과 헤드리스 점검 스크립트가 같이 쓴다. */
 function setPreview(v){
+  /* v3.9.0 유지 — 직접 시간 미리보기를 쓰면 원격 '돌아가는 시각'은 거둔다 */
+  if(rctl.clock){ rctl.clock = null; rctlSave(); }
   if(v === 'real'){ simOffsetMs = 0; toast('⏰ 실제 시간으로 돌아왔어요'); }
   else{
     const parts = String(v).split(':').map(Number);
@@ -16704,6 +16780,8 @@ function rtmFetch(cb){
     if(!st){ cb(null, 'none'); return; }
     /* v3.8.0 — 🎁 원격 보상 명령은 타임머신 신호와 상관없이 따로 건넨다 */
     const rw = rwCmdsOf(st);
+    /* v3.9.0 유지 — ⏰ 원격 제어 명령(ctl)도 따로 건넨다 */
+    rtmCtlLast = rctlCmdsOf(st);
     if(st.cleared || !st.targetDay){ cb(null, 'none', rw); return; }
     const iso = String(st.targetDay);
     const key = rtmAppKey(iso);
@@ -16762,6 +16840,7 @@ function rtmCheck(force){
     rtmBusy = false;
     rtmRwLast = rw || [];
     if(rtmRwLast.length){ try{ rwHandle(rtmRwLast); }catch(e){} }
+    if(rtmCtlLast.length){ try{ rctlHandle(rtmCtlLast); }catch(e){} }
     if(!sig) return;
     if(rtmSeen() === sig.sig) return;        // 이미 연 신호 — 지우기 실패로 남아 있어도 다시 묻지 않는다
     if(now < rtmSnoozeUntil) return;         // '조금 뒤에 할게요' — 묻기만 미룬다(보상은 이미 받았다)
@@ -16813,7 +16892,8 @@ function rtmAccept(){
   rtmRemember(sig.sig);                      // 못 지워도 같은 신호가 다시 뜨지 않게
   /* v3.8.0 — 타임머신 신호만 지운다. 🎁 원격 보상 명령(rw)은 부모 앱이 확인할 때까지 그대로 살려 둔다 */
   rtmPost({ cleared:true, clearedAt:new Date().toISOString(), wasTargetDay:sig.iso,
-            rw: (rtmRwLast && rtmRwLast.length) ? { at:new Date().toISOString(), cmds: rtmRwLast } : undefined }, null);
+            rw: (rtmRwLast && rtmRwLast.length) ? { at:new Date().toISOString(), cmds: rtmRwLast } : undefined,
+            ctl: (rtmCtlLast && rtmCtlLast.length) ? { at:new Date().toISOString(), cmds: rtmCtlLast } : undefined }, null);
   rtmSig = null;
   rtmLastAt = Date.now();
   /* v3.11.0-r2 — 오늘도 지난날과 같은 타임머신 화면으로 연다(아침·오후·밤을 한 화면에서). */
@@ -17078,19 +17158,152 @@ function rwHandle(cmds){
   if(gift.f || gift.s || gift.x || gift.ticket){ try{ rwGiftShow(gift); }catch(e){} }
   return true;
 }
-/* 적용 확인 — 태블릿이 이 파일만 쓴다(부모 앱은 읽기만) */
-function rwAckPost(ids){
-  if(!driveUrl() || !ids || !ids.length) return;
-  const st = { ack: ids, at: new Date().toISOString(),
-               totals: { f: fruitCount(), s: specialCount(),
-                         x: Math.max(0, Math.min(BOOST_MAX, state.study.selfCount || 0)),
-                         tickets: Math.max(0, Math.floor(Number(state.study.tickets) || 0)) } };
+/* 적용 확인 — 태블릿이 이 파일만 쓴다(부모 앱은 읽기만).
+   v3.9.0 유지 — 원격 제어 확인(ctl)도 같은 파일에 적으므로, 보상 확인(ack)과 서로 덮어쓰지 않게
+   이 기기에 마지막으로 적은 확인 내용을 localStorage(lukaRemoteAck.v1)에 함께 둔다. */
+const RW_ACK_MIRROR_KEY = 'lukaRemoteAck.v1';
+function rwAckMirrorLoad(){
+  let m = null;
+  try{ m = JSON.parse(localStorage.getItem(RW_ACK_MIRROR_KEY) || 'null'); }catch(e){ m = null; }
+  if(!m || typeof m !== 'object') return { ids:[], ctlIds:[], at:'', totals:null };
+  return { ids: Array.isArray(m.ids) ? m.ids.map(String) : [],
+           ctlIds: Array.isArray(m.ctlIds) ? m.ctlIds.map(String) : [],
+           at: String(m.at || ''), totals: (m.totals && typeof m.totals === 'object') ? m.totals : null };
+}
+function rwAckMirrorSave(m){ try{ localStorage.setItem(RW_ACK_MIRROR_KEY, JSON.stringify(m)); }catch(e){} }
+function rwAckPostState(st){
   const body = JSON.stringify({ app:'luka-reward-ack', version:1, savedAt: new Date().toISOString(), state: st });
   try{
     const url = calEndpoint({ action:'backupSave', day:RW_ACK_DAY, _:Date.now() });
     fetch(url, { method:'POST', mode:'no-cors', cache:'no-store', keepalive:true,
-                 headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body });
+                 headers: { 'Content-Type':'text/plain;charset=utf-8' }, body });
   }catch(e){}
+}
+function rwAckPost(ids){
+  if(!driveUrl() || !ids || !ids.length) return;
+  const mir = rwAckMirrorLoad();
+  const nextIds = mir.ids.concat(ids.map(String)).slice(-80);
+  const st = { ack: nextIds, at: new Date().toISOString(),
+               totals: { f: fruitCount(), s: specialCount(),
+                         x: Math.max(0, Math.min(BOOST_MAX, state.study.selfCount || 0)),
+                         tickets: Math.max(0, Math.floor(Number(state.study.tickets) || 0)) } };
+  if(mir.ctlIds.length) st.ctl = mir.ctlIds.slice(-80);
+  rwAckMirrorSave({ ids: nextIds, ctlIds: st.ctl || [], at: st.at, totals: st.totals });
+  rwAckPostState(st);
+}
+/* ⏰ 원격 제어 확인 — 적용한 ctl 명령 id 를 같은 확인 파일(2099-12-30)의 ctl 칸에 적는다 */
+function rctlAckPost(ids){
+  if(!driveUrl() || !ids || !ids.length) return;
+  const mir = rwAckMirrorLoad();
+  const next = mir.ctlIds.concat(ids.map(String)).slice(-80);
+  const st = { ack: mir.ids.slice(-80), ctl: next, at: new Date().toISOString() };
+  if(mir.totals) st.totals = mir.totals;
+  rwAckMirrorSave({ ids: st.ack, ctlIds: next, at: st.at, totals: mir.totals });
+  rwAckPostState(st);
+}
+
+/* =========================================================
+   v3.9.0 유지 — ⏰ 원격 제어 처리 (부모용 routine-check 2안 → 태블릿 · 2026-12-26)
+   ---------------------------------------------------------
+   · state.ctl.cmds 의 아직 적용하지 않은 id 만 한 번씩 적용한다(localStorage lukaRemoteCtl.seen.v1 · 최근 100개).
+   · targetDate 가 오늘(기기 날짜)과 다르면 무시한다 — 날짜가 바뀐 명령은 저절로 만료된다.
+   · ext  : 오늘 그 루틴의 마감 연장(누적 · 최대 +120분) → buildRoutineTable 다시 짜고 화면·타이머·마감 판정 갱신
+   · clock: 오늘만 이 시각 기준(simOffsetMs) — 루틴 시작·마감 판정도 이 시각. hhmm 이 비면 실제 시각으로.
+   · mode : 오늘 모드 전환(setMode — 그날 하루만 · state.modeDay)
+   ========================================================= */
+function rctlSeenLoad(){
+  try{ const a = JSON.parse(localStorage.getItem(RCTL_SEEN_KEY) || '[]'); return Array.isArray(a) ? a.map(String) : []; }catch(e){ return []; }
+}
+function rctlSeenSave(a){ try{ localStorage.setItem(RCTL_SEEN_KEY, JSON.stringify(a.slice(-RCTL_SEEN_MAX))); }catch(e){} }
+/* '…로 / …으로' — ㄹ 받침(공휴일)은 '로' */
+function rctlRo(word){
+  const s = String(word || '');
+  const c = s.charCodeAt(s.length - 1);
+  if(c < 0xAC00 || c > 0xD7A3) return s + '로';
+  const t = (c - 0xAC00) % 28;
+  return s + ((t && t !== 8) ? '으로' : '로');
+}
+function rctlCmdsOf(st){
+  const c = st && st.ctl;
+  if(!c || !Array.isArray(c.cmds)) return [];
+  return c.cmds
+    .filter(x => x && typeof x.id === 'string' && x.id && (x.kind === 'ext' || x.kind === 'clock' || x.kind === 'mode'))
+    .sort((a, b) => Number(a.ts || 0) - Number(b.ts || 0));
+}
+function rctlHandle(cmds){
+  if(!Array.isArray(cmds) || !cmds.length) return false;
+  const seen = rctlSeenLoad();
+  const today = rctlRealDay();
+  const applied = [];
+  let extChanged = false, clockChanged = false, modeTo = null;
+  cmds.forEach(c => {
+    const id = String(c.id);
+    if(seen.indexOf(id) >= 0) return;                 // 이미 적용한 명령 — 두 번 적용하지 않는다
+    seen.push(id);
+    applied.push(id);
+    if(String(c.targetDate || '') !== today) return; // 날짜가 다르면 만료 — 무시
+    if(rctl.day !== today) rctl = { day: today, ext:{ morning:0, after:0, night:0 }, clock:null };
+    if(c.kind === 'ext'){
+      const rk = String(c.routine || '');
+      const add = Math.max(0, Math.min(60, Math.trunc(Number(c.minutes) || 0)));
+      if(!(rk === 'morning' || rk === 'after' || rk === 'night') || !add) return;
+      rctl.ext[rk] = Math.min(RCTL_EXT_MAX, (rctl.ext[rk] || 0) + add);
+      rctl.day = today; rctlSave();
+      extChanged = true;
+    }else if(c.kind === 'clock'){
+      const hh = String(c.hhmm || '').trim();
+      if(!hh){                                        // 해제 — 실제 시각으로
+        rctl.clock = null; simOffsetMs = 0; rctl.day = today; rctlSave();
+        clockChanged = true;
+        return;
+      }
+      const m = hh.match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
+      if(!m) return;
+      const h = Number(m[1]), mi = Number(m[2]);
+      const now = new Date();
+      const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, mi, 0);
+      const off = target.getTime() - now.getTime();
+      rctl.clock = { hhmm: rctlPad2(h) + ':' + rctlPad2(mi), offsetMs: off, at: Date.now() };
+      simOffsetMs = off;
+      rctl.day = today; rctlSave();
+      /* 시간 미리보기와 같은 규칙 — 취침 시작(21:00) 이후로 옮기면 시작음을 이미 지난 것으로 본다 */
+      try{ const d = day(); d.nightStarted = (h * 60 + mi) >= NIGHT_START; save(); }catch(e){}
+      clockChanged = true;
+    }else if(c.kind === 'mode'){
+      if(MODE_DEFS[c.mode]) modeTo = String(c.mode);
+    }
+  });
+  if(!applied.length) return false;
+  rctlSeenSave(seen);
+
+  const msgs = [];
+  if(modeTo){
+    const want = modeTo;
+    if(modeId !== want || state.mode !== want || state.modeDay !== todayKey()){
+      setMode(want, { silent:true });
+    }
+    msgs.push('📋 오늘 모드를 ' + rctlRo(MODE_DEFS[want].label) + ' 바꿨어요');
+  }
+  if(extChanged || clockChanged){
+    if(extChanged) buildRoutineTable();               // DEPART · morningEnd · after.to · ROUTINES 다시 계산
+    curRKey = null; pastKey = null; aheadKey = null;  // 지금 시간대 루틴을 다시 고른다
+    try{ syncRoutine(); }catch(e){}
+    try{ buildTasks(); }catch(e){}
+    try{ renderModePills(); renderProgress(); renderTasks(); }catch(e){}
+    try{ renderClock(); renderStudy(); renderWild(); renderFruitBadge(); renderPastBar(); }catch(e){}
+    if(extChanged){
+      const E = rctl.ext;
+      const parts = [];
+      if(E.morning > 0) parts.push('아침 +' + E.morning + '분');
+      if(E.after > 0) parts.push('오후 +' + E.after + '분');
+      if(E.night > 0) parts.push('잘 준비 +' + E.night + '분');
+      msgs.push('⏳ 마감을 늘렸어요 · ' + parts.join(' · '));
+    }
+    if(clockChanged) msgs.push(rctl.clock ? ('⏰ 지금 ' + rctl.clock.hhmm + ' 기준으로 돌아가요') : '⏰ 실제 시각으로 돌아왔어요');
+  }
+  if(msgs.length){ try{ toast(msgs.join(' · ')); blip(); }catch(e){} }
+  rctlAckPost(applied);
+  return true;
 }
 function rwGiftLines(g){
   const out = [];
@@ -17447,6 +17660,7 @@ function syncRoutine(){
 let curMissionDay = todayKey();
 function tick(){
   renderClock();
+  if(rctlCheckDay()){ try{ renderModePills(); renderProgress(); renderTasks(); }catch(e){} }   /* v3.9.0 유지 — 날짜가 바뀌면 원격 연장·시계 자동 만료 */
   syncRoutine();
   /* v64 — 파트너 팝업이 떠 있는 사이 시계가 시간대 경계(08:00·12:00·18:00·20:51)를 넘으면
      '💬 이야기하기' 버튼도 그 자리에서 열리거나 잠긴다. */
