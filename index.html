@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>LUKA DAILY ROUTINE</title>
+<!-- v3.9.0 유지 — 🏖️ 방학 목요일 아침 마감 10:00 (2026-12-31 사용자 요청 "일단 방학-목요일은 아침루틴을 10시까지 마무리하는 것으로 하자")
+     · 방학 모드(vacation)이고 오늘 요일이 목요일(getNow().getDay() === 4)일 때만 아침 마감을 오전 10:00으로 늘린다 —
+       DEPART·morningEnd 10*60 · 마감 라벨 '완료 오전 10:00' · TOTAL_MIN = DEPART - WAKE 자동 반영.
+       일요일 잘 준비 21:50(nightBedBase)과 같은 방식으로 helper 세 개(modeDeadlineBase·modeMorningEndBase·modeDeadlineLabelBase)가
+       getNow().getDay() 를 보고 정하고, buildRoutineTable(routineKeyAt·renderEarlyState·wbWindow)이 helper 를 거친다.
+       원격 마감 연장(rctlExt('morning'))은 기존처럼 DEPART·라벨 뒤에 그대로 더해진다.
+     · 방학의 다른 요일(월·화·수·금·토·일)은 오전 09:00 그대로 · 등교·방과후·공휴일·오후(16:00~)·잘 준비(21:00~)는 건드리지 않는다.
+     · 트레이너 가이드 방학 시간표에 '아침 08:00~09:00 (목 10:00)' 표기. APP_VERSION v3.9.0 유지(보수적 버전 원칙) · sw.js 없음. -->
 <!-- v3.9.0 유지 — 📘 트레이너 가이드(설명서) 최신화·정리 (2026-12-29 사용자 요청 "루틴앱 설명 수정해")
      · 오래되고 장황한 안내를 걷어내고 지금 규칙만 짧은 카드 6장으로 정리했다 —
        🧩 매일 루틴 → 퍼즐 조각 → 주말 정산 / 🌙 잘 준비 루틴 / 🗓️ 모드별 루틴 시간표 /
@@ -5579,7 +5587,7 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
 
         <!-- v3.9.0 — 모드별 루틴 시간표. 수치는 MODE_DEFS 그대로 —
              등교 wake 07:00·morningEnd 08:35·after 16:00~19:00 · 방과후 08:00~08:45·after 10:20~14:00 ·
-             공휴일 07:00~12:00(오후 없음) · 방학 08:00~09:00·after 16:00~21:00 · 잘 준비는 모든 모드 21:00~21:40(일 21:50).
+             공휴일 07:00~12:00(오후 없음) · 방학 08:00~09:00(목 10:00)·after 16:00~21:00 · 잘 준비는 모든 모드 21:00~21:40(일 21:50).
              v3.7.0 — 등교 오후루틴은 요일과 상관없이 6칸 16:00~19:00('오늘의 공부 준비' 없음). -->
         <section class="gcard g-modes" aria-label="모드별 루틴 시간표">
           <h3><span class="ic">🗓️</span>오늘 모드별 루틴 시간표</h3>
@@ -5604,7 +5612,7 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
             </div>
             <div class="gmode">
               <span class="gm-t">🏖️ 방학</span>
-              <span class="gm-r"><i>☀️</i>아침 08:00~09:00</span>
+              <span class="gm-r"><i>☀️</i>아침 08:00~09:00 (목 10:00)</span>
               <span class="gm-r"><i>🎒</i>오후 16:00~21:00</span>
               <span class="gm-r"><i>🌙</i>잘 준비 21:00~21:40 (일 21:50)</span>
             </div>
@@ -6839,11 +6847,27 @@ const MODE_DEFS = {
     stripLabel:'LUKA의 방학 아침', emoji:'🏖️', countdown:'아침 루틴 종료까지',
     alertToast:'🏖️ 아침 완료 시간이에요!',
     tasks: VACATION_TASKS, xp: 50,
-    morningEnd: 9*60,                          // v66 — 아침 마감 9:00 부터 오후 4시까지는 방학 낮 휴식 화면
+    morningEnd: 9*60,                          // v66 — 아침 마감 9:00 부터 오후 4시까지는 방학 낮 휴식 화면 (v3.9.0 유지 — 목요일만 helper 로 10:00)
     afterTasks: AFTER_TASKS, afterXp: 50, afterFrom: 16*60,
   },
 };
 const MODE_ORDER = ['school','afterschool','holiday','vacation'];
+/* v3.9.0 유지 — 🏖️ 방학 목요일 아침 마감은 오전 10:00 (2026-12-31 사용자 요청)
+   · modeId 가 vacation 이고 getNow().getDay() === 4(목요일)일 때만 deadline·morningEnd 10*60 · 라벨 '완료 오전 10:00'.
+   · 일요일 잘 준비 21:50(nightBedBase)과 같은 방식 — 요일은 getNow() 로 보고(시간 미리보기 반영), 원격 연장은 부르는 쪽에서 더한다. */
+const VACATION_THU_DEADLINE = 10*60;
+function modeDeadlineBase(M){
+  if(M && M.id === 'vacation' && getNow().getDay() === 4) return VACATION_THU_DEADLINE;
+  return M ? M.deadline : 0;
+}
+function modeMorningEndBase(M){
+  if(M && M.id === 'vacation' && getNow().getDay() === 4) return VACATION_THU_DEADLINE;
+  return (M && M.morningEnd != null) ? M.morningEnd : 16*60;
+}
+function modeDeadlineLabelBase(M){
+  if(M && M.id === 'vacation' && getNow().getDay() === 4) return '완료 오전 10:00';
+  return M ? M.deadlineLabel : '';
+}
 let modeId = 'school';
 let ROUTINES = {};
 
@@ -6851,14 +6875,14 @@ function buildRoutineTable(){
   const M = MODE_DEFS[modeId] || MODE_DEFS.school;
   /* v3.9.0 유지 — 원격 마감 연장(rctl): 오늘 그 루틴에 연장 분이 있으면 마감(DEPART·morningEnd·after.to)을 밀어 둔다 */
   const extM = rctlExt('morning'), extA = rctlExt('after');
-  WAKE = M.wake; DEPART = M.deadline + extM; TOTAL_MIN = Math.max(1, DEPART - WAKE);
+  WAKE = M.wake; DEPART = modeDeadlineBase(M) + extM; TOTAL_MIN = Math.max(1, DEPART - WAKE);   // v3.9.0 유지 — 방학 목요일은 10:00
   /* v102 — 등교 오후루틴만 요일에 따라 달라진다(월·화·목·금 16:00~19:00 7칸 · 수 16:00~18:00 6칸).
      다른 모드는 MODE_DEFS 값 그대로라 방과후·공휴일·방학은 영향이 없다. */
   const AT = modeAfterTasks(M);
   const ATO = modeAfterTo(M) ? (modeAfterTo(M) + extA) : ((M.afterTasks && extA > 0) ? (21*60 + extA) : 0);
   const depMorning = extM > 0
     ? ((M.id === 'holiday' || M.id === 'vacation') ? '완료 ' : (M.id === 'afterschool' ? '방과후 출발 ' : '출발 ')) + rctlClockKo(DEPART) + ' (+' + extM + '분)'
-    : M.deadlineLabel;
+    : modeDeadlineLabelBase(M);
   const depAfter = extA > 0
     ? (M.afterTasks ? rctlClockKo(M.afterFrom || 16*60) + ' ~ ' + rctlClockKo(ATO) : null)
     : null;
@@ -6917,7 +6941,7 @@ function routineKeyAt(min){
      (체크된 카드 포함 — 모드 상관없이). 실시간에서는 예전 그대로 다 끝낸 루틴 자리에 휴식 화면이 뜬다. */
   const keepDone = previewOn();
   if(m < M.wake && !earlyMorningOn()) return 'rest';                 // v66 — 기상 전(새벽 휴식)
-  const morningEnd = ((M.morningEnd != null) ? M.morningEnd : 16*60) + rctlExt('morning');   // v3.9.0 유지 — 원격 마감 연장 반영
+  const morningEnd = modeMorningEndBase(M) + rctlExt('morning');   // v3.9.0 유지 — 방학 목요일 10:00 · 원격 마감 연장 반영
   /* v98 — ☀️ '지금부터 아침 루틴 시작'(state.earlyMorningDay)은 **오늘 하루 유지되는 아침 루틴 열기**다.
      · 기상 전은 물론, 방과후 모드처럼 아침 마감(08:45)을 지난 뒤에도 부모가 아침 루틴을 다시 열 수 있다
        (예전에는 08:45 를 지나면 아침 카드가 다시 열리지 않았다).
@@ -9408,7 +9432,7 @@ function wbHHMM(min){
 function wbWindow(now){
   const M = MODE_DEFS[modeId] || MODE_DEFS.school;
   if(now == null) now = nowMinutes();
-  if(now >= M.deadline + rctlExt('morning')) return false;   // 출발(마감) 시각부터는 띄우지 않는다 (원격 연장 반영)
+  if(now >= modeDeadlineBase(M) + rctlExt('morning')) return false;   // 출발(마감) 시각부터는 띄우지 않는다 (방학 목요일 10:00 · 원격 연장 반영)
   return now >= M.wake || earlyMorningOn();
 }
 /* 다른 창(파트너·도감·포획·배틀·비밀번호·확인·축하·9시)이 떠 있으면 양보한다 */
@@ -15159,7 +15183,7 @@ function renderEarlyState(){
   const p = n => (n < 10 ? '0' : '') + n;
   const m = nowMinutes();
   const hh = `${p(Math.floor(m / 60))}:${p(Math.floor(m % 60))}`;
-  const mEnd = ((M.morningEnd != null) ? M.morningEnd : 16*60) + rctlExt('morning');
+  const mEnd = modeMorningEndBase(M) + rctlExt('morning');
   /* v3.7.0 — 버튼 밑 설명은 한 줄로 (원래 안내는 머리 주석에 그대로 남겨 둔다) */
   if(morningAllDone()){
     el.textContent = '오늘 아침 루틴은 이미 다 마쳤어요 — 내일 다시 열려요.';
