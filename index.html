@@ -4,6 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>LUKA DAILY ROUTINE</title>
+<!-- v3.9.0 유지 — 🛋️ 오늘 쉬기: 공휴일·여행 때 하루 통째로 루틴 쉬기 (2027-01-01 신정 사용자 요청 · 부모 원격/설정)
+     · 엄마 앱(routine-check) 📋 모드 탭의 [🛋️ 오늘 쉬기] → 같은 신호 파일(2099-12-31) state.ctl 에 kind:'rest', on:true|false (targetDate 오늘).
+     · rctl.rest(오늘만 유지 · localStorage lukaRemoteCtl.v1) 로 켜진 날은 routineKeyAt 이 'rest' 를 돌려주고,
+       buildTasks 가 루틴 카드 대신 차분한 휴식 카드(#restDayPanel · .rest2.band-rest)를 그린다 — '오늘은 쉬는 날이에요 / 내일 다시 평소 루틴으로 돌아와요'.
+     · 쉬는 날에는 진행 띠 카운트다운을 멈추고(라벨 '🛋️ 오늘은 쉬는 날' · '푹 쉬어요!'), 출발 알림(checkDepartAlert) · 밤 9시 차임(checkNightStart) ·
+       밤 9시 팝업(checkNightAsk) · 아침 날씨 팝업(checkWeatherBrief) · 타임머신 안내 팝업을 울리지 않는다. 늦게 풀어도 출발 알림이 울리지 않게 d.alertDone=true.
+     · 해제 명령(kind:'rest', on:false)이나 태블릿 ⚙️ 부모 설정 → 🧪 테스트 탭 [🛋️ 오늘 쉬기] / [▶️ 평소대로](부모 비번)로 바로 평소 루틴으로 돌아오고,
+       자정이 지나면 rctlCheckDay 가 rctl 을 비워 내일은 저절로 평소 루틴으로 돌아온다(reload 없이 즉시 · 적용 id 는 확인 파일 2099-12-30 ctl 로 ack).
+     · APP_VERSION v3.9.0 유지(기존 기능 확장 수준 · 보수적 버전 원칙) · sw.js 없음(서비스 워커 없는 앱). -->
 <!-- v3.9.0 유지 — 🛏️ 방학 아침 루틴 순서 변경: 이불 정리 맨 처음 · 아침공부 맨 끝 (2026-12-31 사용자 요청 "방학중 아침 루틴 맨 처음으로 이불정리 넣고, 마지막에 아침공부 추가해줘")
      · VACATION_TASKS 6칸 — 이불 정리 → 아침 식사(TASKS[0]) → 그릇 정리(TASKS[1]) → 식탁 아래 정리(TASKS[2]) → 세수, 양치(TASKS[3]) → 아침공부(TASKS[6]).
      · buildTasks 의 기도 버튼 조건을 칸 번호(i === 0)에서 항목 이름(t.name === '아침 식사')으로 — 방학도 '아침 식사' 카드에 식사 전·후 기도 버튼이 붙는다.
@@ -50,6 +59,7 @@
          kind:'ext'   { routine:'morning'|'after'|'night', minutes }  → 오늘 그 루틴 마감 +분 (루틴당 최대 +120분)
          kind:'clock' { hhmm:'16:00' } · hhmm:'' 이면 실제 시각으로      → 오늘만 이 시각 기준으로 (루틴 시작·마감 판정도)
          kind:'mode'  { mode:'school'|'afterschool'|'holiday'|'vacation' } → 오늘 모드 전환 (그날 하루만)
+         kind:'rest'  { on:true|false } → 🛋️ 오늘 쉬기 (하루 통째로 쉬는 날 · 해제하면 평소 루틴으로) (2027-01-01)
      · 적용한 id 는 localStorage(lukaRemoteCtl.seen.v1)에 기억해 같은 명령을 두 번 적용하지 않고,
        targetDate 가 오늘(기기 날짜)과 다르면 무시한다. 연장·시계는 오늘 하루만 — 날짜가 바뀌면 저절로 풀린다.
      · 적용 뒤 확인 파일(2099-12-30)의 state.ctl 에 적용한 id 를 적는다 → 부모 앱이 [반영됨]을 확인한다.
@@ -1829,6 +1839,22 @@
     radial-gradient(38% 52% at 88% 8%, rgba(255,236,180,.30) 0%, rgba(255,236,180,0) 74%),
     radial-gradient(46% 62% at 2% 106%, rgba(140,110,210,.34) 0%, rgba(140,110,210,0) 76%),
     linear-gradient(166deg,#1c1533 0%,#291f4e 52%,#3a2b60 100%);}
+  /* ===== v3.9.0 유지 — 🛋️ 오늘 쉬기 카드 (2027-01-01) =====
+     하루 통째로 루틴을 쉬는 날, 루틴 카드 자리(#tasks)에 이 카드 하나만.
+     파트너 말풍선·칩·카운트다운 없이 차분한 크림·세이지 톤으로. */
+  .rest2.band-rest{display:flex;align-items:center;justify-content:center;text-align:center;
+    background:
+      radial-gradient(58% 66% at 92% -6%, rgba(255,243,205,.7) 0%, rgba(255,243,205,0) 72%),
+      radial-gradient(44% 60% at 6% 108%, rgba(206,232,213,.65) 0%, rgba(206,232,213,0) 74%),
+      linear-gradient(158deg,#fdfbf2 0%,#f5f8ef 58%,#e9f1e3 100%);}
+  .rest2.band-rest .rdwrap{display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:clamp(6px,calc(var(--rh) * .032),20px);padding:10px 14px;min-width:0;}
+  .rest2.band-rest .rdico{font-size:clamp(46px,calc(var(--rh) * .25),150px);line-height:1;
+    filter:drop-shadow(0 4px 6px rgba(90,80,50,.14));}
+  .rest2.band-rest .rdttl{font-size:clamp(22px,calc(var(--rh) * .1),54px);font-weight:900;color:#3d5c46;
+    line-height:1.25;letter-spacing:-.02em;word-break:keep-all;}
+  .rest2.band-rest .rdsub{font-size:clamp(13px,calc(var(--rh) * .052),27px);font-weight:800;color:#6f8574;
+    line-height:1.5;word-break:keep-all;}
   /* 밤하늘 별 — 두 겹의 작은 점을 다른 간격으로 겹쳐 규칙적으로 보이지 않게 */
   .rest2.band-prewake::after,.rest2.band-night::after{content:'';position:absolute;inset:0;pointer-events:none;
     background-image:
@@ -2606,6 +2632,7 @@
   .pblock .pmain.t-holiday{color:#b0285c;}
   .pblock .pmain.t-past{color:#5b47a8;}   /* v77 — 🔬 윤박사님의 타임머신으로 연 지난 모험 */
   .pblock .pmain.t-ahead{color:#0f7a5f;}  /* v79 — ⚡ 윤박사님 미리 열기로 당겨 온 다음 모험 */
+  .pblock .pmain.t-rest{color:#3d5c46;}   /* v3.9.0 유지 — 🛋️ 오늘 쉬기 */
   /* 취침 마감 문구 '잘자요~ 안녕주💜' — 밤하늘 인디고·딥퍼플 (t-night 와 같은 톤) */
   .pblock .pmain.sleep{color:#5646a8;}
   .pbar{flex:1 1 auto;display:flex;flex-direction:column;gap:0;min-width:120px;position:relative;}
@@ -3079,6 +3106,7 @@
   .ptime b{font-size:12.5px;font-weight:900;}
   .ptime span{font-size:10px;font-weight:800;color:#8f927f;}
   .pmode.on{background:#fff3c9;color:#7a5b00;box-shadow:inset 0 0 0 2px #e8c46a;}
+  .pbtn.rday.on{background:#e7f1e4;color:#2f5d45;box-shadow:inset 0 0 0 2px #b9d3bb;}   /* v3.9.0 유지 — 🛋️ 오늘 쉬기 */
   .pbadge{font-size:10.5px;font-weight:900;border-radius:999px;padding:2px 8px;background:#eef3ea;
     color:#5a6a50;white-space:nowrap;}
   .pbadge.manual{background:#fff0cf;color:#a86a00;}
@@ -6422,6 +6450,16 @@ input::placeholder,textarea::placeholder{color:#e5e5e5 !important;opacity:1 !imp
         <span class="phint" id="earlyState">오늘 하루만 적용되고, 날짜가 바뀌면 저절로 풀려요.</span>
       </div>
 
+      <!-- v3.9.0 유지 — 🛋️ 오늘 쉬기 (부모 비번): 하루 통째로 루틴을 쉬는 날 · 내일은 저절로 평소 루틴으로 -->
+      <div class="setcard">
+        <div class="psec first">🛋️ 오늘 쉬기</div>
+        <div class="pgrid">
+          <button class="pbtn rday" id="restDayOn" type="button">🛋️ 오늘 쉬기</button>
+          <button class="pbtn rday" id="restDayOff" type="button">▶️ 평소대로</button>
+        </div>
+        <span class="phint" id="restDayState">오늘 하루 루틴을 통째로 쉬어요 · 날짜가 바뀌면 저절로 풀려요.</span>
+      </div>
+
       <!-- v45 · v67 · v100 · v97 — 팝업 미리 보기 -->
       <div class="setcard">
         <div class="psec first">🪟 팝업 미리 보기</div>
@@ -6665,18 +6703,19 @@ let TOTAL_MIN = DEPART - WAKE;
 let simOffsetMs = 0;
 /* ===== v3.9.0 유지 — ⏰ 원격 제어(부모용 routine-check → 태블릿 · 2026-12-26) =====
    · 오늘 하루만 남는 원격 제어 상태(localStorage lukaRemoteCtl.v1):
-       { day:'YYYY-MM-DD', ext:{ morning, after, night }, clock:{ hhmm, offsetMs, at } | null }
+       { day:'YYYY-MM-DD', ext:{ morning, after, night }, clock:{ hhmm, offsetMs, at } | null, rest:false }
    · rctlExt(key) 는 오늘 날짜일 때만 연장 분을 돌려준다 — 날짜가 바뀌면 rctlCheckDay 가 자동으로 비운다.
+   · rest — 🛋️ 오늘 쉬기(on/off · 2027-01-01): restDayOn() 이 오늘 날짜에만 true. 날짜가 바뀌면 저절로 평소 루틴으로 돌아온다.
    · 잘 준비 마감은 NIGHT_BED(21:40)·NIGHT_END(22:00) 둘 다 연장 분만큼 뒤로 밀린다. */
 const RCTL_KEY = 'lukaRemoteCtl.v1';
 const RCTL_SEEN_KEY = 'lukaRemoteCtl.seen.v1';
 const RCTL_SEEN_MAX = 100;
 const RCTL_EXT_MAX = 120;                 // 루틴 하나에 오늘 더할 수 있는 최대 분
-let rctl = { day:'', ext:{ morning:0, after:0, night:0 }, clock:null };
+let rctl = { day:'', ext:{ morning:0, after:0, night:0 }, clock:null, rest:false };
 let rtmCtlLast = [];                      // 마지막으로 읽은 ctl 명령 (타임머신 신호를 지울 때 함께 살려 둔다)
 function rctlPad2(n){ return n < 10 ? '0' + n : '' + n; }
 function rctlRealDay(){ const d = new Date(); return d.getFullYear() + '-' + rctlPad2(d.getMonth()+1) + '-' + rctlPad2(d.getDate()); }
-function rctlBlank(){ return { day:'', ext:{ morning:0, after:0, night:0 }, clock:null }; }
+function rctlBlank(){ return { day:'', ext:{ morning:0, after:0, night:0 }, clock:null, rest:false }; }
 function rctlLoad(){
   let o = null;
   try{ o = JSON.parse(localStorage.getItem(RCTL_KEY) || 'null'); }catch(e){ o = null; }
@@ -6691,6 +6730,7 @@ function rctlLoad(){
   if(c && typeof c === 'object' && isFinite(Number(c.offsetMs))){
     rctl.clock = { hhmm: String(c.hhmm || ''), offsetMs: Number(c.offsetMs), at: Number(c.at) || 0 };
   }
+  rctl.rest = !!o.rest;                                      /* v3.9.0 유지 — 🛋️ 오늘 쉬기 */
   if(rctl.day !== rctlRealDay()) rctl = rctlBlank();     // 날짜가 바뀌면 어제 것은 저절로 버린다
 }
 function rctlSave(){ try{ localStorage.setItem(RCTL_KEY, JSON.stringify(rctl)); }catch(e){} }
@@ -6701,11 +6741,14 @@ function rctlCheckDay(){
     rctlReset();
     buildRoutineTable();
     curRKey = null;
+    try{ renderRestDaySettings(); }catch(e){}   /* 🛋️ 오늘 쉬기도 날짜가 바뀌면 함께 풀린다 */
     return true;
   }
   return false;
 }
 function rctlExt(key){ return (rctl.day === rctlRealDay() && rctl.ext[key] > 0) ? rctl.ext[key] : 0; }
+/* v3.9.0 유지 — 🛋️ 오늘 쉬기: 오늘 날짜에 쉬기가 켜져 있을 때만 true — 날짜가 바뀌면 저절로 false */
+function restDayOn(){ return !!rctl.rest && rctl.day === rctlRealDay(); }
 /* v3.9.0 유지 — 일요일 잘 준비는 제시간 마감이 21:50(NIGHT_BED_SUN)이고 원격 연장 분이 그 위에 더해진다 */
 function nightBedBase(){ return getNow().getDay() === 0 ? NIGHT_BED_SUN : NIGHT_BED; }
 function nightBedNow(){ return nightBedBase() + rctlExt('night'); }
@@ -6945,6 +6988,7 @@ function earlyMorningOn(){ return state.earlyMorningDay === todayKey(); }
      이미 확정된 보상을 다시 받을 수 없게 한다(자유 시간 / 취침 후 휴식 화면).
    · 낮 대기 · 오후 루틴이 끝난 뒤 · 밤 10시(NIGHT_END) 이후 */
 function routineKeyAt(min){
+  if(restDayOn()) return 'rest';   /* v3.9.0 유지 — 🛋️ 오늘 쉬기: 하루 통째로 쉬는 날은 루틴 대신 휴식 카드 */
   const m = (min == null) ? nowMinutes() : min;
   const M = MODE_DEFS[modeId] || MODE_DEFS.school;
   /* v99 — 시간 미리보기(🧪 테스트 탭 시간 변경) 중에는 이미 다 끝낸 루틴도 그 화면을 그대로 보여 준다
@@ -9139,7 +9183,13 @@ function renderProgress(){
   const labEl = document.getElementById('stripLabel');
   const mainEl = document.getElementById('leftLabel');
   let pct = 0, label = '', text = '', alert = false, toneFix = null, depFix = null;
-  if(aheadKey){                                 /* v79 — ⚡ 윤박사님 미리 열기로 당겨 온 다음 모험 */
+  if(restDayOn()){                             /* v3.9.0 유지 — 🛋️ 오늘 쉬기: 카운트다운·마감 경고 없이 차분한 한 줄만 */
+    pct = 0;
+    label = '🛋️ 오늘은 쉬는 날';
+    text = '푹 쉬어요!';
+    depFix = '내일 다시 평소 루틴으로 돌아와요';
+    toneFix = 'rest';
+  }else if(aheadKey){                                 /* v79 — ⚡ 윤박사님 미리 열기로 당겨 온 다음 모험 */
     pct = total ? done / total * 100 : 0;
     label = `⚡ 윤박사님 미리 열기 · ${pastRoutineLabel(aheadKey)}`;
     text = (total && done >= total) ? '다 했어요! 잘했어요 🎉' : `${Math.max(0, total - done)}개 남았어요!`;
@@ -9230,7 +9280,7 @@ function renderProgress(){
              : modeId === 'holiday' ? 'holiday'
              : modeId === 'afterschool' ? 'after'
              : 'morning');
-  ['morning','after','night','vacation','holiday','past','ahead'].forEach(t => mainEl.classList.toggle('t-' + t, t === tone));
+  ['morning','after','night','vacation','holiday','past','ahead','rest'].forEach(t => mainEl.classList.toggle('t-' + t, t === tone));
   /* 취침 마감 문구는 경고(빨강) 없이 밤하늘 인디고 톤 */
   mainEl.classList.toggle('sleep', key === 'night' && alert);
   const dl = document.getElementById('departLabel');
@@ -9247,6 +9297,11 @@ function renderProgress(){
 
 /* ---------- 마감 시간 알림 (등교 8:35 / 방과후 8:45 / 공휴일 낮 12:00 / 방학 9:00) ---------- */
 function checkDepartAlert(now){
+  if(restDayOn()){            /* 🛋️ 오늘 쉬기 — 출발 알림(소리·색종이)을 울리지 않는다 · 나중에 풀어도 늦은 알림이 울리지 않게 alertDone 처리 */
+    const dd = day();
+    if(!dd.alertDone){ dd.alertDone = true; save(); }
+    return;
+  }
   const d = day();
   const R = ROUTINES.morning;
   if(now >= DEPART && !d.alertDone){
@@ -9263,6 +9318,7 @@ function checkDepartAlert(now){
    표시를 지워서 다시 21:00 이 되었을 때 소리가 울릴 수 있게 한다.
    이미 잘 준비 마감(월~토 21:40 · 일요일 21:50, nightBedNow)을 지나 화면을 처음 열었을 때는 조용히 지난 것으로 친다. */
 function checkNightStart(now){
+  if(restDayOn()) return;   /* 🛋️ 오늘 쉬기 — 밤 9시 시작 차임·토스트를 울리지 않는다 */
   const d = day();
   if(now < NIGHT_START){
     if(d.nightStarted){ d.nightStarted = false; save(); }
@@ -9275,7 +9331,7 @@ function checkNightStart(now){
   /* v71 — D1: 바로 뒤 checkNightAsk 가 파트너 팝업을 띄울 상황이면 차임·토스트를 양보한다.
      팝업은 원래 '소리 없이 조용히' 뜨는 설계라, 둘이 0.25초 안에 겹치면 시끄럽고 같은 말이 두 번 된다.
      아이가 다른 탭에 있어 팝업이 못 뜰 때만 예전처럼 차임과 토스트로 알린다. */
-  if(nqCanShow(now) || nxCanShow(now)) return;   // v95 — 내일 미리보기가 조용히 뜨는 날도 차임은 양보
+  if(nqCanShow(now)) return;   /* v95 — 내일 미리보기가 조용히 뜨는 날도 차임은 양보 (내일 미리보기 팝업은 지금 없다) */
   playMissionSfx(chime);               // 미션 MP3, 막히면 잔잔한 차임
   toast('🌙 오후 9시! 잘 준비 시작해요!');
 }
@@ -9353,6 +9409,7 @@ function nqSyncChip(){
 function nqCanShow(now){
   const st = nqRec();
   if(st.done) return false;
+  if(restDayOn()) return false;                                    /* 🛋️ 오늘 쉬기 — 밤 9시 팝업도 띄우지 않는다 */
   if(!state.appEnabled) return false;
   if(curTab !== 'dash') return false;                              // 루틴 화면일 때만
   if(document.body.classList.contains('app-off')) return false;
@@ -9367,6 +9424,11 @@ function nqCanShow(now){
 }
 /* tick(250ms)마다 — 팝업을 띄울 때인지, 미뤄 둔 3분이 지났는지 본다 */
 function checkNightAsk(now){
+  if(restDayOn() && !nqTestHold){   /* 🛋️ 오늘 쉬기 — 밤 9시 잘 준비 시작 팝업을 띄우지 않고, 열려 있으면 조용히 닫는다 */
+    if(nqShown()) nqClose();
+    nqSyncChip();
+    return;
+  }
   const st = nqRec();
   /* v72 — 부모가 테스트로 띄운 팝업은 탭·설정창·시간대와 상관없이 닫을 때까지 유지한다
      (예전에는 설정창이 열려 있어 nqCanShow 가 false → 0.25초 만에 닫혔다) */
@@ -9469,6 +9531,7 @@ function wbOverlayBusy(){
 }
 function wbCanShow(now){
   if(day().weatherBriefDone) return false;
+  if(restDayOn()) return false;                                    /* 🛋️ 오늘 쉬기 — 아침 브리핑 팝업도 띄우지 않는다 */
   if(!state.appEnabled) return false;
   if(curTab !== 'dash') return false;                              // 루틴 화면일 때만
   if(document.body.classList.contains('app-off')) return false;
@@ -10726,7 +10789,7 @@ function restGiveTap(kind, panel){
 }
 /* 패널 높이에 맞춰 --rh(모든 크기의 기준)를 넣고, 넘치면 조금씩 줄여 다시 앉힌다 */
 function fitRestPanel(){
-  const p = document.getElementById('restPanel');
+  const p = document.getElementById('restPanel') || document.getElementById('restDayPanel');
   if(!p) return;
   const box = p.clientHeight || 0;
   if(!box) return;
@@ -10853,6 +10916,28 @@ function buildRestPanel(wrap){
   /* 웹폰트가 늦게 바뀌면 글자 폭·높이가 달라진다 — 다 온 뒤 한 번 더 앉힌다 */
   try{ if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=> fitRestPanel()); }catch(e){}
 }
+/* v3.9.0 유지 — 🛋️ 오늘 쉬기 (2027-01-01 신정 · 부모 원격/설정)
+   오늘 하루는 루틴을 통째로 쉬다 — 아침·오후·잘 준비 카드 대신 차분한 휴식 카드 하나만 보여 준다.
+   과장된 보상·컨페티·차임 없이 조용히. 날짜가 바뀌면 rctlCheckDay 가 rctl 을 비워 내일은 평소 루틴으로 돌아온다. */
+function buildRestDayPanel(wrap){
+  wrap.classList.add('has-rest');
+  curRestBand = 'restday';
+  const el = document.createElement('div');
+  el.className = 'rest2 band-rest';
+  el.id = 'restDayPanel';
+  el.setAttribute('role', 'note');
+  el.setAttribute('aria-label', '오늘은 쉬는 날이에요 — 내일 다시 평소 루틴으로 돌아와요');
+  el.innerHTML = `
+    <div class="rdwrap">
+      <span class="rdico" aria-hidden="true">🛋️</span>
+      <b class="rdttl">오늘은 쉬는 날이에요</b>
+      <span class="rdsub">오늘은 루틴 없이 푹 쉬어요.<br>내일 다시 평소 루틴으로 돌아와요.</span>
+    </div>`;
+  wrap.appendChild(el);
+  fitRestPanel();
+  requestAnimationFrame(fitRestPanel);
+  try{ if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=> fitRestPanel()); }catch(e){}
+}
 /* 다음 모험까지 남은 시간 — tick(250ms)마다 칩의 숫자만 다시 쓴다 */
 function updateRestLeft(plan){
   const el = document.getElementById('restPanel');
@@ -10885,6 +10970,11 @@ window.addEventListener('resize', ()=> fitRestPanel());
 let curRestBand = '';
 function syncRestBand(){
   if(aheadKey || pastKey) return false;
+  if(restDayOn()){                     /* 🛋️ 오늘 쉬기 카드는 시간대(band)와 상관없이 그대로 둔다 */
+    if(curRestBand === 'restday') return false;
+    buildTasks();
+    return true;
+  }
   const b = restPlan().band;
   if(b === curRestBand) return false;
   buildTasks();                        // buildRestPanel 이 curRestBand 를 새로 적는다
@@ -10898,7 +10988,8 @@ function buildTasks(){
   wrap.classList.remove('has-rest');
   /* v94 — 루틴 카드가 없어 휴식 화면이 #tasks 를 쓸 때는 구역 박스의 테두리를 걷는다 */
   const rbox = document.getElementById('routineBox');
-  if(rbox) rbox.classList.toggle('is-rest', !(R && R.tasks && R.tasks.length));
+  if(rbox) rbox.classList.toggle('is-rest', restDayOn() || !(R && R.tasks && R.tasks.length));
+  if(restDayOn()){ buildRestDayPanel(wrap); return; }   /* v3.9.0 유지 — 🛋️ 오늘 쉬기 */
   if(!R || !R.tasks.length){ buildRestPanel(wrap); return; }
   wrap.classList.toggle('six', R.tasks.length >= 6);   // v91 — 6칸 넘게 모이면 좁은 카드용 글자 크기로
   wrap.dataset.n = String(R.tasks.length);      // v74 — 좁은 화면에서 4장이면 2×2 로 접는다
@@ -15166,7 +15257,7 @@ function switchPanelTab(name, opts){
   });
   panel.querySelectorAll('.ppane').forEach(p=> p.classList.toggle('show', p.dataset.ppane === name));
   if(name === 'say'){ renderAffirmSettings(); renderMissionSettings(); }
-  if(name === 'time'){ renderPanelStatus(); renderPanelMode(); renderEarlyState(); renderCalSettings(); }
+  if(name === 'time'){ renderPanelStatus(); renderPanelMode(); renderEarlyState(); renderCalSettings(); renderRestDaySettings(); }
   if(name === 'reward'){ renderFruitSettings(); renderBoostSettings(); renderSettlePreviewSettings(); }   // 🍎 v48 · v3.7.0 · v3.9.0 — 열 때마다 지금 보유량으로 맞춘다
   if(name === 'data'){ renderCalSettings(); renderDriveSettings(); if(driveUrl()) driveAskStatus(false); renderLockSettings(); fillLockPinField(); }   // 📅 v90 캘린더 연결 상태 · ☁️ v101 드라이브 백업 상태 · 🔐 v3.7.1 등록된 비번을 숫자로 보여 준다
   const body = document.getElementById('setBody');
@@ -15251,6 +15342,52 @@ function earlyStartReset(){
 }
 document.getElementById('earlyStart').addEventListener('click', parentOnly(earlyStartNow));
 document.getElementById('earlyReset').addEventListener('click', parentOnly(earlyStartReset));
+
+/* ---------- v3.9.0 유지 — 🛋️ 오늘 쉬기 (부모 비번 · 오늘 하루만 · rctl.rest) ----------
+   공휴일·여행 때 하루 통째로 루틴을 쉰다. 엄마 앱(routine-check)의 원격 명령(kind:'rest')과
+   같은 rctl.rest 를 쓰고, 날짜가 바뀌면 rctlCheckDay 가 저절로 비운다. */
+function renderRestDaySettings(){
+  const on = restDayOn();
+  const b1 = document.getElementById('restDayOn'), b2 = document.getElementById('restDayOff');
+  if(b1){ b1.classList.toggle('on', !on); b1.setAttribute('aria-pressed', on ? 'false' : 'true'); }
+  if(b2){ b2.classList.toggle('on', on);  b2.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  const el = document.getElementById('restDayState');
+  if(el) el.textContent = on
+    ? '🛋️ 오늘은 쉬는 날이에요 — 자정이 지나면 평소 루틴으로 돌아와요.'
+    : '오늘 하루 루틴을 통째로 쉬어요 · 날짜가 바뀌면 저절로 풀려요.';
+}
+function restDaySet(on){
+  on = !!on;
+  if(on === restDayOn()){ renderRestDaySettings(); return false; }
+  const today = rctlRealDay();
+  if(rctl.day !== today) rctl = Object.assign(rctlBlank(), { day: today });
+  rctl.day = today; rctl.rest = on; rctlSave();
+  applyRestDayUi();
+  renderRestDaySettings();
+  if(on){ blip(); toast('🛋️ 오늘은 쉬는 날 — 루틴은 내일 다시 해요'); }
+  else { blip(); toast('▶️ 평소 루틴으로 돌아왔어요'); }
+  closePanel();
+  return true;
+}
+/* 🛋️ 오늘 쉬기 상태가 바뀌었을 때 화면을 곧바로 바꾼다 — 원격 명령(rctlHandle)과 설정 버튼(restDaySet)이 함께 쓴다.
+   켜기: 열려 있는 루틴 팝업·확인 카드를 닫고 지난/다음 모험을 풀어 휴식 카드로 · 끄기: 지금 시간대 평소 화면으로. */
+function applyRestDayUi(){
+  pendingDone = null;
+  try{ adClose(); }catch(e){}
+  try{ dnClose(); }catch(e){}
+  try{ nqClose(); }catch(e){}
+  try{ wbClose(); }catch(e){}
+  pastKey = null; aheadKey = null;
+  if(restDayOn()){ try{ const d = day(); if(!d.alertDone){ d.alertDone = true; save(); } }catch(e){} }   /* 나중에 풀어도 늦은 출발 알림이 울리지 않게 */
+  curRKey = null;
+  try{ syncRoutine(); }catch(e){}
+  try{ renderProgress(); }catch(e){}
+  try{ renderTasks(); }catch(e){}
+  try{ renderPastBar(); }catch(e){}
+  try{ renderRestDaySettings(); }catch(e){}
+}
+document.getElementById('restDayOn').addEventListener('click', parentOnly(()=> restDaySet(true)));
+document.getElementById('restDayOff').addEventListener('click', parentOnly(()=> restDaySet(false)));
 
 /* ---------- 📅 v41 — 내일 문구 미리보기 · 내일 하루만 직접 지정 ----------
    우선순위: 그 날짜 지정(state.affirmByDate[key]) > 전체 수동 고정(state.customAffirmation) > 날짜 순환 자동.
@@ -16938,6 +17075,7 @@ function rtmCheck(force){
     if(!sig) return;
     if(rtmSeen() === sig.sig) return;        // 이미 연 신호 — 지우기 실패로 남아 있어도 다시 묻지 않는다
     if(now < rtmSnoozeUntil) return;         // '조금 뒤에 할게요' — 묻기만 미룬다(보상은 이미 받았다)
+    if(restDayOn()){ try{ rtmRemember(sig.sig); }catch(e){} return; }   /* 🛋️ 오늘 쉬기 — 타임머신 안내 팝업도 오늘은 쉬어 둔다 */
     if(!rtmAwake() || rtmBlocked()) return;  // 자는 시간·다른 창이 떠 있으면 다음 기회에 묻는다
     rtmSig = sig;
     rtmShowAsk();
@@ -17345,7 +17483,7 @@ function rctlCmdsOf(st){
   const c = st && st.ctl;
   if(!c || !Array.isArray(c.cmds)) return [];
   return c.cmds
-    .filter(x => x && typeof x.id === 'string' && x.id && (x.kind === 'ext' || x.kind === 'clock' || x.kind === 'mode'))
+    .filter(x => x && typeof x.id === 'string' && x.id && (x.kind === 'ext' || x.kind === 'clock' || x.kind === 'mode' || x.kind === 'rest'))
     .sort((a, b) => Number(a.ts || 0) - Number(b.ts || 0));
 }
 function rctlHandle(cmds){
@@ -17354,6 +17492,7 @@ function rctlHandle(cmds){
   const today = rctlRealDay();
   const applied = [];
   let extChanged = false, clockChanged = false, modeTo = null;
+  let restTo = null;                                  /* v3.9.0 유지 — 🛋️ 오늘 쉬기 on/off (같은 배치에서 뒤에 온 것이 이긴다) */
   cmds.forEach(c => {
     const id = String(c.id);
     if(seen.indexOf(id) >= 0) return;                 // 이미 적용한 명령 — 두 번 적용하지 않는다
@@ -17389,12 +17528,27 @@ function rctlHandle(cmds){
       clockChanged = true;
     }else if(c.kind === 'mode'){
       if(MODE_DEFS[c.mode]) modeTo = String(c.mode);
+    }else if(c.kind === 'rest'){
+      /* on:true 면 오늘 쉬기, on:false 면 평소 루틴으로 — 값이 없거나 이상하면 켜짐으로 본다 */
+      restTo = !(c.on === false || c.on === 0 || c.on === 'false' || c.on === 'off' || c.on === '0');
     }
   });
   if(!applied.length) return false;
   rctlSeenSave(seen);
 
   const msgs = [];
+  let restChanged = false;
+  if(restTo !== null && restTo !== restDayOn()){
+    if(rctl.day !== today) rctl = Object.assign(rctlBlank(), { day: today });
+    rctl.day = today;
+    rctl.rest = restTo;
+    rctlSave();
+    restChanged = true;
+  }
+  if(restChanged){
+    applyRestDayUi();
+    msgs.push(rctl.rest ? '🛋️ 오늘은 쉬는 날이에요' : '▶️ 오늘 쉬기를 풀었어요 · 평소 루틴으로 돌아와요');
+  }
   if(modeTo){
     const want = modeTo;
     if(modeId !== want || state.mode !== want || state.modeDay !== todayKey()){
